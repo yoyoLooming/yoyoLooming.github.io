@@ -4,7 +4,7 @@ languageCode = 'zh-cn'
 title = "yoyo_looming's blog"
 theme = "diary"
 DefaultContentLanguage = "zh-cn" # Theme's display language, supports: en, fr, zh, zh-hant
-copyright = "This is a customized copyright."
+copyright = "2026 yoyo_looming"   # 左下角小字（现在是模板里的废话）
 
 
 [params]
