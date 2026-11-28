@@ -1,0 +1,47 @@
+{{- /* 背景特效的公共样式 + 加载当前页声明的特效 */ -}}
+
+{{- $bg := .Params.background -}}
+{{- if or $bg .IsHome -}}
+
+{{- /* 卡片白度：首页 0.72（格子透得出来），内容页 0.86（长文优先可读性）；
+       任何页面都可以用 front matter 的 bgVeil 覆盖，例如 bgVeil = 0.9 */ -}}
+{{- $veil := 0.72 -}}
+{{- if not .IsHome }}{{ $veil = 0.86 }}{{ end -}}
+{{- with .Params.bgVeil }}{{ $veil = . }}{{ end -}}
+
+<style>
+  /* 页面底色交给 canvas 画，否则 body 背景会盖住它 */
+  body, body.night { background: transparent !important; }
+
+  .page-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* 内容栏：半透明白，让特效隐约透出来 */
+  .stream-container .post-list-container {
+    background: rgba(255, 255, 255, {{ $veil }}) !important;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.04) !important;
+  }
+
+  /* 深色模式 */
+  body.night .stream-container .post-list-container {
+    background: rgba(38, 38, 38, 0.9) !important;
+    box-shadow: none !important;
+  }
+
+  /* 窄屏：卡片占满整宽，白一点更干净 */
+  @media screen and (max-width: 1019px) {
+    .stream-container .post-list-container {
+      background: rgba(255, 255, 255, 0.94) !important;
+      box-shadow: none !important;
+    }
+  }
+</style>
+{{- end -}}
+
+{{- partial "page-bg.html" . -}}

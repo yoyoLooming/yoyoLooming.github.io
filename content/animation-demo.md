@@ -6,6 +6,7 @@ description: "用 shortcode + iframe 的方式嵌入 canvas 动画，md 只写�
 tags: [Hugo, 前端]
 categories: 技术
 comment: true
+background: spring-particles
 ---
 
 下面这段是**真的可以交互**的：把鼠标移上去，粒子会被推开；按住会炸开，松手回位。

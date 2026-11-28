@@ -1,0 +1,16 @@
+{{- /*
+  按页面声明加载背景特效。
+  用法：在任意内容的 front matter 里写
+      background = "grid"
+  就会加载 static/js/bg/grid.js（该脚本自己创建 canvas 并绘制）。
+  文件不存在时构建会给出警告，不会静默失效。
+*/ -}}
+{{- $bg := .Params.background -}}
+{{- with $bg -}}
+  {{- $rel := printf "js/bg/%s.js" . -}}
+  {{- if fileExists (printf "static/%s" $rel) -}}
+<script src="{{ $rel | relURL }}" defer></script>
+  {{- else -}}
+    {{- warnf "背景特效不存在：static/%s（页面：%s）" $rel $.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
