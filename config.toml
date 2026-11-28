@@ -9,7 +9,7 @@ copyright = "2026 yoyo_looming"   # 页脚 © 后面的文字（想加协议说�
 
 [params]
 subtitle = "我很想念你."
-enableGiscus = true
+enableGiscus = false
 enableTOC = true
 showWordCount = true
 showReadingTime = true
