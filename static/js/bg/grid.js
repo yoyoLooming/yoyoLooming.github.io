@@ -116,7 +116,8 @@
 
       ctx.globalAlpha = alpha;
       ctx.fillStyle = a.color;
-      roundRect(cx - size / 2 + 1, cy - size / 2 + 1, size - 2, size - 2, Math.min(5, size * 0.18));
+      // 铺满整格（不加 inset）：左右上下都不留缝，和网格线严丝合缝
+      roundRect(cx - size / 2, cy - size / 2, size, size, Math.min(5, size * 0.18));
       ctx.fill();
     }
     ctx.globalAlpha = 1;
