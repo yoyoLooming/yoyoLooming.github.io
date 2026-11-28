@@ -1,10 +1,15 @@
-{{- /* 背景特效的公共样式 + 加载当前页声明的特效 */ -}}
+{{- /* 背景特效
+       规则：
+         1) 默认所有页面都用 grid（格子）
+         2) front matter 写 background = "特效名" 可换成别的
+         3) front matter 写 background = "none" 可关掉
+         4) bgVeil = 0.9 可单独调该页卡片白度（0 全透 ~ 1 全白）
+*/ -}}
 
-{{- $bg := .Params.background -}}
-{{- if or $bg .IsHome -}}
+{{- $bg := .Params.background | default "grid" -}}
 
-{{- /* 卡片白度：首页 0.72（格子透得出来），内容页 0.86（长文优先可读性）；
-       任何页面都可以用 front matter 的 bgVeil 覆盖，例如 bgVeil = 0.9 */ -}}
+{{- if ne $bg "none" -}}
+
 {{- $veil := 0.72 -}}
 {{- if not .IsHome }}{{ $veil = 0.86 }}{{ end -}}
 {{- with .Params.bgVeil }}{{ $veil = . }}{{ end -}}
@@ -42,6 +47,12 @@
     }
   }
 </style>
+
+{{- $rel := printf "js/bg/%s.js" $bg -}}
+{{- if fileExists (printf "static/%s" $rel) -}}
+<script src="{{ $rel | relURL }}" defer></script>
+{{- else -}}
+  {{- warnf "背景特效不存在：static/%s（页面：%s）" $rel .RelPermalink -}}
 {{- end -}}
 
-{{- partial "page-bg.html" . -}}
+{{- end -}}
