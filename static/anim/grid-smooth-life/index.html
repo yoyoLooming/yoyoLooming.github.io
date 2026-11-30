@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连续态生命</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .hint { position: fixed; left: 0; right: 0; bottom: 5px; text-align: center;
+    font: 12px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif; color: #c8c5bd; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hint">状态是 0~1 的连续值，不是活/死</div>
+<script>
+(function () {
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+  var CELL = 10, TICK = 90;
+  var W = 0, H = 0, dpr = 1, cols = 0, rows = 0;
+  var v, v2, lastTick = 0, grid = null;
+
+  // SmoothLife 的一小部分：环形核 + 峰化增长函数
+  var RI = 2, RO = 5;          // 内核半径 / 外核半径（格）
+  var MU = 0.29, SIGMA = 0.03; // 最优密度与宽容度
+  var DT = 0.15;
+  var HUE = Math.random() * 360;
+
+  var KERNEL = [];             // [dx, dy, weight]
+  (function () {
+    var sum = 0;
+    for (var dy = -RO; dy <= RO; dy++) {
+      for (var dx = -RO; dx <= RO; dx++) {
+        var r = Math.sqrt(dx * dx + dy * dy);
+        var w = r < 1 ? 1 : (r <= RI ? 1 : (r < RO ? 1 - (r - RI) / (RO - RI) : 0));
+        if (w <= 0) continue;
+        KERNEL.push([dx, dy, w]);
+        sum += w;
+      }
+    }
+    for (var k = 0; k < KERNEL.length; k++) KERNEL[k][2] /= sum;
+  })();
+
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = c.clientWidth; H = c.clientHeight;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.floor(W / CELL); rows = Math.floor(H / CELL);
+    v = new Float32Array(cols * rows);
+    v2 = new Float32Array(cols * rows);
+    seed();
+  }
+  function idx(x, y) { return y * cols + x; }
+
+  function seed() {
+    // 随机撒几块高值区域，别让开局全空
+    for (var k = 0; k < 9; k++) {
+      var cx = Math.random() * cols, cy = Math.random() * rows;
+      var rad = 1.6 + Math.random() * 1.8;
+      for (var dy = -Math.ceil(rad); dy <= rad; dy++) {
+        for (var dx = -Math.ceil(rad); dx <= rad; dx++) {
+          var x = Math.round(cx + dx), y = Math.round(cy + dy);
+          if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+          if (dx * dx + dy * dy > rad * rad) continue;
+          v[idx(x, y)] = 1;
+        }
+      }
+    }
+  }
+
+  function step() {
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var d = 0;
+        for (var k = 0; k < KERNEL.length; k++) {
+          var nx = x + KERNEL[k][0], ny = y + KERNEL[k][1];
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          d += v[idx(nx, ny)] * KERNEL[k][2];
+        }
+        // 峰化增长：密度太散或太挤都衰退，中间有个舒服区间
+        var diff = d - MU;
+        var g = 2 * Math.exp(-(diff * diff) / (2 * SIGMA * SIGMA)) - 1;
+        var nv = v[idx(x, y)] + DT * g;
+        v2[idx(x, y)] = nv < 0 ? 0 : (nv > 1 ? 1 : nv);
+      }
+    }
+    var tmp = v; v = v2; v2 = tmp;
+  }
+
+  function loop(t) {
+    if (!lastTick) lastTick = t;
+    if (t - lastTick > TICK) { step(); lastTick = t; }
+
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var q = v[idx(x, y)];
+        if (q < 0.02) continue;
+        var light = 0.97 - 0.34 * q;
+        var chroma = 0.13 * q;
+        ctx.fillStyle = 'oklch(' + light.toFixed(3) + ' ' + chroma.toFixed(3) + ' ' + HUE.toFixed(1) + ')';
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function poke(px, py, rad) {
+    var cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+    var r = Math.ceil(rad / CELL);
+    for (var dy = -r; dy <= r; dy++) {
+      for (var dx = -r; dx <= r; dx++) {
+        var x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        if (dx * dx + dy * dy > r * r) continue;
+        v[idx(x, y)] = 1;
+      }
+    }
+  }
+  var lastPoke = -1e9;
+  c.addEventListener('pointermove', function (e) {
+    var t = performance.now();
+    if (t - lastPoke < 30) return;
+    lastPoke = t;
+    var r = c.getBoundingClientRect();
+    poke(e.clientX - r.left, e.clientY - r.top, CELL * 2);
+  }, { passive: true });
+  c.addEventListener('pointerdown', function () { HUE = Math.random() * 360; });
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+

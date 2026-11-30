@@ -1,0 +1,18 @@
+{{ define "main" }}
+{{ with .Content }}<div class="intro">{{ . }}</div>{{ end }}
+
+<h2 class="recent-title">最近的帖子</h2>
+<div class="post-list">
+  {{ range first 5 .Pages }}
+    <p>
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+      <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
+    </p>
+  {{ end }}
+</div>
+
+{{/* 列表下方的一段文字：在 _index.md 的 front matter 里写 list_note = "..." */}}
+{{ with .Params.list_note }}
+  <div class="list-note">{{ . | markdownify }}</div>
+{{ end }}
+{{ end }}

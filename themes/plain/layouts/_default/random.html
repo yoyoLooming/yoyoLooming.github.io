@@ -1,0 +1,21 @@
+{{ define "main" }}
+{{/* 静态站没法在服务端随机，只能把文章 URL 全塞给浏览器，由 JS 抽一个再跳转 */}}
+{{ $posts := site.RegularPages }}
+
+<p>这可是你说的...</p>
+
+<noscript>
+  <p>没有 JavaScript 就没法抽签。可以看 <a href="{{ "/timeline/" | relURL }}">时间线</a>。</p>
+</noscript>
+
+<script>
+  (function () {
+    var posts = [
+      {{ range $i, $p := $posts }}{{ if $i }},{{ end }}"{{ $p.RelPermalink }}"{{ end }}
+    ];
+    if (posts.length) {
+      location.replace(posts[Math.floor(Math.random() * posts.length)]);
+    }
+  })();
+</script>
+{{ end }}

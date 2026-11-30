@@ -2,13 +2,20 @@
 baseURL = 'https://yoyolooming.github.io/'
 languageCode = 'zh-cn'
 title = "yoyo_looming's blog"
-theme = "diary"
+theme = "plain"   # 自定义极简主题 themes/plain；想回原主题就改回 "diary"
 DefaultContentLanguage = "zh" # 必须写 zh（对应主题的 i18n/zh.yaml）；写 zh-cn 会让界面文字全部变空
 copyright = "2026 yoyo_looming"   # 页脚 © 后面的文字（想加协议说明就写在引号里）
 
 
+# 只保留标签；分类已停用（/categories/ 不再生成）。想恢复就取消下面这行的注释
+[taxonomies]
+  tag = 'tags'
+  # category = 'categories'
+
+
 [params]
-subtitle = "我很想念你."
+subtitle = "我想你"
+imageMaxHeight = "60vh"   # 正文图片的最大高度（60vh = 屏幕高度的 60%）；宽度始终不超过阅读栏
 enableGiscus = false
 enableTOC = true
 showWordCount = true
@@ -43,18 +50,26 @@ showReadingTime = true
 
 
 [[menu.main]]
-url = "/archives"
-name = "档案馆"
+url = "/timeline/"
+name = "时间线"
 weight = 1
 [[menu.main]]
-url = "/categories"
-name = "分类"
+url = "/archives/"
+name = "档案馆"
 weight = 2
 [[menu.main]]
 url = "/tags"
 name = "标签"
 weight = 3
 [[menu.main]]
+url = "/gallery/"
+name = "图图"
+weight = 4
+[[menu.main]]
 url = "/about"
 name = "关于"
-weight = 4
+weight = 5
+[[menu.main]]
+url = "/random/"
+name = "surprise me"
+weight = 6

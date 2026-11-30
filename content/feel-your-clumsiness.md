@@ -20,7 +20,10 @@ categories = '随笔'
     ![图片说明](/images/feel-your-clumsiness/文件名.jpg)
 
   路径以 / 开头（指向站点根目录），不要带 static 这两个字。
-  要控制尺寸就换成 HTML：<img src="..." width="600" alt="说明">
+  图片默认就铺满整个阅读宽度，不用再写尺寸。
+  想限制某张图的最大高度（比如不超过屏幕高度的 40%），改用 img 短代码：
+  参数是 src / alt / maxHeight（可写 40vh、200px，只写数字当 px），
+  完整说明见 themes/plain/layouts/shortcodes/img.html
   想让这张图同时做首页卡片缩略图，在头部加：
     featured_image = '/images/feel-your-clumsiness/clumsy.jpg'
 -->

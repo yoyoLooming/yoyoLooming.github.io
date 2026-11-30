@@ -1,0 +1,27 @@
+{{/*
+  在 Markdown 里插入一张可控制尺寸的图片：
+
+    {{< img src="/images/feel-your-clumsiness/clumsy.jpg" alt="说明" >}}
+    {{< img src="/images/feel-your-clumsiness/clumsy.jpg" alt="说明" maxHeight="40vh" >}}
+    {{< img src="/images/feel-your-clumsiness/clumsy.jpg" alt="说明" maxHeight="200" >}}
+
+  参数：
+    src        必填，图片路径（以 / 开头，指向 static/ 下的文件，不写 static 二字）
+    alt        可选，替代文字
+    maxHeight  可选，最大高度。可写 CSS 单位： 40vh（屏幕高度的 40%）、200px、20rem；
+               只写数字就当 px（maxHeight="200" == 200px）。
+               给了它之后宽度自动收缩，长宽比不变，且不会超出阅读栏。
+    caption    可选，图片下方的小字说明
+*/}}
+{{- $src := .Get "src" -}}
+{{- $alt := .Get "alt" | default (.Get 0) | default "" -}}
+{{- $style := "" -}}
+{{- with .Get "maxHeight" -}}
+  {{- $v := . -}}
+  {{- if findRE `^[0-9.]+$` $v -}}{{- $v = printf "%spx" $v -}}{{- end -}}
+  {{- $style = printf "width:auto;max-width:100%%;height:auto;max-height:%s" $v -}}
+{{- end -}}
+<figure class="post-figure">
+  <img src="{{ $src }}" alt="{{ $alt }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }} loading="lazy">
+  {{ with .Get "caption" }}<figcaption>{{ . }}</figcaption>{{ end }}
+</figure>

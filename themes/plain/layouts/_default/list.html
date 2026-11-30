@@ -1,0 +1,18 @@
+{{ define "main" }}
+<h1>{{ .Title }}</h1>
+{{ with .Content }}{{ . }}{{ end }}
+
+<div class="post-list">
+  {{ range .Pages }}
+    <p>
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+      <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
+    </p>
+  {{ end }}
+</div>
+
+{{/* 列表下方的一段文字：在任意列表页的 front matter 里写 list_note = "..." */}}
+{{ with .Params.list_note }}
+  <div class="list-note">{{ . | markdownify }}</div>
+{{ end }}
+{{ end }}

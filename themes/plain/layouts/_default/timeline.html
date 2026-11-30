@@ -1,0 +1,17 @@
+{{ define "main" }}
+<h1>{{ .Title }}</h1>
+{{ with .Content }}{{ . }}{{ end }}
+
+{{/* GroupByDate 按年份分组：每组有 .Key（年份字符串）和 .Pages（该年的文章） */}}
+{{ range site.RegularPages.GroupByDate "2006" }}
+  <h2 class="year-title">{{ .Key }}</h2>
+  <div class="post-list">
+    {{ range .Pages }}
+      <p>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
+      </p>
+    {{ end }}
+  </div>
+{{ end }}
+{{ end }}

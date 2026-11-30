@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+
+  {{/* 站点图标：assets/icons/favicon.png 经 Hugo Pipes 发布到 /icons/favicon.png */}}
+  {{ with resources.Get "icons/favicon.png" }}
+    <link rel="icon" type="image/png" href="{{ .RelPermalink }}">
+  {{ end }}
+
+  <style>
+    /* 主色调（灰）。以后想换配色，主要改这几个变量 */
+    :root {
+      --accent: #555555;        /* 强调色：引用竖条等 */
+      --quote-bg: #f2f2f2;      /* 引用块底色 */
+      --radius: 4px;            /* 圆角 */
+      --link: #4f7196;          /* 全站链接色：偏灰的蓝，白底对比度约 5:1 */
+    }
+
+    /* 全站链接统一：同一个颜色、不画下划线，悬停/键盘聚焦时才出现下划线 */
+    a,
+    a:visited {
+      color: var(--link);
+      text-decoration: none;
+    }
+    a:hover,
+    a:focus-visible {
+      text-decoration: underline;
+    }
+
+    /* 阅读宽度：竖向单栏，整页只占一列，居中，行宽控制在 ~40em */
+    body {
+      max-width: 40em;
+      margin: 0 auto;
+      padding: 3em 1.25em 6em;
+      line-height: 1.7;
+    }
+
+    /* 引用块：浅灰底色 + 左侧深色细竖条，宽度撑满阅读栏 */
+    blockquote {
+      margin: 1.5em 0;
+      padding: .8em 1.1em;
+      background: var(--quote-bg);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+    }
+    /* 去掉首尾段落自带的上下外边距，让色块贴合文字 */
+    blockquote > :first-child { margin-top: 0; }
+    blockquote > :last-child { margin-bottom: 0; }
+
+    /* 正文：两端对齐（中文排版常用），最后一行仍自然收齐 */
+    main { text-align: justify; }
+
+    /* 正文图片：宽度不超过阅读栏，高度不超过 params.imageMaxHeight（默认 60vh） */
+    main img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: {{ site.Params.imageMaxHeight | default "60vh" }};
+    }
+
+    /* 图片容器与说明文字 */
+    figure { margin: 1.5em 0; }
+    figcaption { font-size: .9em; color: #666; text-align: center; margin-top: .4em; }
+
+    /* 图片墙：自适应网格，每格正方形，裁切填满 */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+      gap: .6em;
+      margin: 1.5em 0;
+    }
+
+    /* 单张缩略图：鼠标移动时由 JS 给 transform，这里负责静止态和过渡 */
+    .gallery .tile {
+      position: relative;
+      display: block;
+      line-height: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform .12s ease-out;
+      will-change: transform;
+    }
+    .gallery .tile:hover { z-index: 2; }
+
+    .gallery img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      max-height: none;          /* 覆盖正文图片的 60vh 限制 */
+      border-radius: var(--radius);
+    }
+
+    /* 底部标题条：浅灰底 + 高透明度，默认藏起来，悬停时浮上来 */
+    .tile-title {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: .4em .55em;
+      font-size: .8em;
+      line-height: 1.35;
+      color: #333;
+      text-align: left;
+      background: rgba(242, 242, 242, .82);   /* = --quote-bg 的浅灰，带透明度 */
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translateY(100%);
+      transition: opacity .16s ease, transform .16s ease;
+    }
+    .gallery .tile:hover .tile-title {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .gallery-count { color: #666; font-size: .9em; }
+
+    /* 页头第一行：标题在左，副标题紧挨在它右边，两者基线对齐 */
+    .site-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 1em;
+      margin-bottom: 1em;
+    }
+
+    /* 标题用 Times New Roman */
+    .site-title {
+      margin: 0;
+      font-family: "Times New Roman", Times, serif;
+      font-weight: normal;
+      font-size: 2.6em;      /* 比默认 h1（2em）再大一号 */
+      line-height: 1.15;
+    }
+    .site-title a { text-decoration: none; color: inherit; }
+
+    .site-subtitle { margin: 0; }
+
+    /* 标题区下方的分割线 */
+    .site-head + hr {
+      margin: 0 0 1em;
+      border: 0;
+      border-top: 1px solid currentColor;
+      opacity: .25;
+    }
+
+    /* 竖向分区：页头 / 正文 / 页脚，用纵向间距划分 */
+    header { margin-bottom: 3em; }
+    footer { margin-top: 4em; }
+
+    /* 菜单：颜色和下划线走上面的统一规则，这里只管间距 */
+    nav a {
+      margin-right: 1em;
+    }
+
+    /* 首页「最近的帖子」小标题 */
+    .recent-title {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 1.7em;
+      font-weight: normal;
+      margin: 2em 0 .8em;
+    }
+
+    /* 时间线里的年份小标题 */
+    .year-title {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 1.35em;
+      font-weight: normal;
+      margin: 2em 0 .6em;
+    }
+
+    /* 文章列表：一行「YYYY-MM-DD 标题」，和正文同字号 */
+    .post-list p { margin: 0 0 .45em; }
+    .post-list time { margin-right: .6em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="site-head">
+    <h1 class="site-title"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></h1>
+    {{ with site.Params.subtitle }}<p class="site-subtitle">{{ . }}</p>{{ end }}
+  </div>
+  <hr>
+  <nav>
+    {{ range site.Menus.main }}
+      <a href="{{ .URL }}">{{ .Name }}</a>
+    {{ end }}
+  </nav>
+</header>
+
+<main>
+  {{ block "main" . }}{{ end }}
+</main>
+
+<footer>
+  {{ with site.Copyright }}<p>&copy; {{ . }}</p>{{ end }}
+</footer>
+
+</body>
+</html>

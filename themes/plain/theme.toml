@@ -1,0 +1,7 @@
+name = "plain"
+license = "MIT"
+description = "极简裸排版主题：只有首页元素与单栏阅读宽度，没有样式库、没有脚本、没有图片。"
+min_version = "0.123.0"
+
+[author]
+  name = "yoyo_looming"

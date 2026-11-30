@@ -1,0 +1,50 @@
+{{ define "main" }}
+<h1>{{ .Title }}</h1>
+{{ with .Content }}{{ . }}{{ end }}
+
+{{/* 遍历全站文章，从渲染后的正文 HTML 里抓出每个 <img src="...">
+   再把图片 URL 和它所属的文章对象配成一对 */}}
+{{ $items := slice }}
+{{ range site.RegularPages }}
+  {{ $p := . }}
+  {{ range findRESubmatch `<img[^>]*\ssrc="([^"]+)"` .Content 500 }}
+    {{ $src := index . 1 }}
+    {{ if hasPrefix $src "/" }}
+      {{ $items = $items | append (dict "src" $src "page" $p) }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+<p class="gallery-count">共 {{ len $items }} 张图片，点任意一张跳到它所在的文章。</p>
+
+<div class="gallery">
+    {{ range $items }}
+      {{ $t := .page.Title }}
+      {{ $short := cond (gt (strings.RuneCount $t) 8) (printf "%s…" (substr $t 0 8)) $t }}
+      <a class="tile" href="{{ .page.RelPermalink }}" title="{{ $t }}">
+        <img src="{{ .src }}" alt="{{ $t }}" loading="lazy">
+        <span class="tile-title">{{ $short }}</span>
+      </a>
+    {{ end }}
+</div>
+
+<script>
+  // 卡片随鼠标倾斜：按指针在格子内的相对位置换算 rotateX / rotateY
+  (function () {
+    var MAX = 10;  // 最大倾斜角度（度）
+    document.querySelectorAll('.gallery .tile').forEach(function (tile) {
+      tile.addEventListener('pointermove', function (e) {
+        var r = tile.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;   // -0.5 ~ 0.5
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        tile.style.transform =
+          'perspective(600px) rotateX(' + (-y * MAX).toFixed(2) + 'deg)' +
+          ' rotateY(' + (x * MAX).toFixed(2) + 'deg) scale(1.04)';
+      });
+      tile.addEventListener('pointerleave', function () {
+        tile.style.transform = '';
+      });
+    });
+  })();
+</script>
+{{ end }}
