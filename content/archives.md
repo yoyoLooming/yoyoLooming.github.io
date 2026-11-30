@@ -13,7 +13,7 @@ url = '/archives/'
 
 [弹簧+阻尼の粒子特效背景](/animation-spring-particles/)
 
-[彩色格子的几种算法](/animation-color-grid/)
+<!-- [彩色格子的几种算法](/animation-color-grid/) -->
 
 ## 捡到的贝壳
 
@@ -21,13 +21,13 @@ url = '/archives/'
 > 
 > 因为有一种企鹅，喜欢在伴侣的巢穴中留下一块鹅卵石，告诉它，我来过，我很关心你。 
 
-[我喜欢的头像](/avaters-i-love/) 
+<!-- [我喜欢的头像](/avaters-i-love/)  -->
 
 ## 杂谈
 
 > 谈杂
 
-[记录自己](/record-yourself/)
+<!-- [记录自己](/record-yourself/) -->
 
 [感受你的笨拙](/feel-your-clumsiness/)
 
@@ -39,4 +39,5 @@ url = '/archives/'
 
 > 其他
 
-[你好，世界](/hello-world/)，[我的价值观 version 2026](/my-values/)，[关于我](/about/)
+<!-- [你好，世界](/hello-world/)， -->
+[我的价值观 version 2026](/my-values/)，[关于我](/about/)
