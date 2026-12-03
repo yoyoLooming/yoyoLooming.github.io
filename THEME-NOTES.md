@@ -209,6 +209,7 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 | 标题截断字数 | `gallery.html` 里 `strings.RuneCount … > 8` 与 `substr … 0 8` |
 | 归档自检的文案 / 开关 | `partials/dev-archive-check.html` |
 | 草稿箱页面 / 菜单项 | `content/drafts.md` + `_default/drafts.html` + `baseof.html` 的 `nav` 里那段 `dev-menu` |
+| 404 页的那句话 | `themes/plain/layouts/404.html`（样式是 `baseof.html` 的 `.not-found`） |
 
 ---
 
@@ -269,3 +270,18 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 
 注意：`list = 'never'` 保证草稿箱自己不会出现在首页「最近的帖子」、时间线、图片墙，
 也不会被第 11 节的归档自检要求"归档"。
+
+---
+
+## 13. 404 页
+
+`themes/plain/layouts/404.html`，正文只有一句话：
+
+> 这篇文章正在施工，又或者，这里根本没有东西……
+
+- 它继承了 `baseof.html`（页头、菜单、页脚、右下角副标题、爱心彩蛋全都在），
+  所以在 404 页上点「我想你」照样会冒爱心。
+- 那句话的样式是 `baseof.html` 里的 `.not-found`：`min-height: 45vh` + flex 居中 + 灰色。
+  45vh 是量过的——再大一点（比如 50vh）整页就会多出一条滚动条。
+- 生成位置是站点根的 `public/404.html`，GitHub Pages 会自动拿它兜 404。
+- 想改文案直接改 `404.html`；想让 404 页也带个「回首页」链接，在那里加一个 `<a>` 就行。
