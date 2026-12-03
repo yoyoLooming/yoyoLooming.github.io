@@ -207,3 +207,65 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 | 图片墙每行几格 | `baseof.html` 的 `.gallery { grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)) }` |
 | 卡片倾斜幅度 | `gallery.html` 里 JS 的 `var MAX = 10` |
 | 标题截断字数 | `gallery.html` 里 `strings.RuneCount … > 8` 与 `substr … 0 8` |
+| 归档自检的文案 / 开关 | `partials/dev-archive-check.html` |
+| 草稿箱页面 / 菜单项 | `content/drafts.md` + `_default/drafts.html` + `baseof.html` 的 `nav` 里那段 `dev-menu` |
+
+---
+
+## 11. 本地预览的归档自检（悬浮通知）
+
+`themes/plain/layouts/partials/dev-archive-check.html` 在 `baseof.html` 末尾被调用，**每个页面**都会渲染一次。
+它检查 archives.md 有没有漏掉已发布的文章，漏了就弹一个左下角的悬浮通知：
+
+| 条件 | 行为 |
+|---|---|
+| `hugo server`（`hugo.Environment == "development"`）且确实有漏归档 | 左下角虚线框通知，列出「标题 + 链接」和一键关闭 |
+| 已全部归档 | 什么都不输出 |
+| 生产构建（`hugo --minify`，production 环境） | 整块不输出，线上一个字都没有 |
+
+实现方式：`site.GetPage "/archives"` 拿到档案馆页 → 取它的 `.RawContent`（原始 markdown）
+→ 先用 `replaceRE "(?s)<!--.*?-->" ""` 把 `<!-- 注释掉的草稿链接 -->` 去掉
+→ 再逐篇检查 `site.RegularPages` 里**非草稿**页面的 `RelPermalink` 有没有出现在这段文本里
+（带不带结尾斜杠都算命中）。
+
+交互与样式：
+
+- 通知是 `position: fixed` 的左下角浮层（`z-index: 20`，压在心形之上、不挡住右下角的副标题），
+  样式在 `baseof.html` 的 `.dev-check` / `.dev-check-close`。
+- 关闭按钮点了会 `sessionStorage.setItem('archiveCheckDismissed', '1')`，
+  这一轮预览（同一标签页）就不再打扰；刷新页面也不回来，关掉标签页重新开才恢复。
+- 元素默认带 `hidden`，由内联脚本决定是否显示，所以点过关闭后不会闪一下。
+
+配套细节：
+
+- 草稿（`.Draft`）不参与检查 —— 所以 archives.md 里被注释掉的草稿链接不会报「漏归档」。
+- `[_build] list = 'never'` 的页面（archives / timeline / gallery / random）不在
+  `site.RegularPages` 里，天然不会被要求归档。
+- 某些页面你根本不想放进档案馆（比如工具页），在它的 front matter 里写 `noArchive = true` 即可跳过。
+- 判定用的是「URL 字面出现」，所以链接写成 `/about`（少了结尾斜杠）也算命中；
+  但如果你把链接写成别名或绝对外链，就会误报，按提示看一眼即可。
+- `static/anim/*` 那些独立小页面是静态文件、不经过 Hugo 模板，所以它们上面不会出现通知。
+
+---
+
+## 12. 草稿箱（仅本地预览）
+
+菜单最前面会多一个橙色的 `草稿 (N)` 入口，点进去是 `/drafts/`，按日期倒序列出所有草稿。
+线上完全不存在，双层保险：
+
+| 层 | 机制 |
+|---|---|
+| 菜单项 | `baseof.html` 的 `nav` 里判断 `hugo.Environment == "development"`，不满足就整段不渲染 |
+| 页面本身 | `content/drafts.md` 里 `draft = true`，生产构建根本不会生成 `/drafts/` |
+
+相关文件：
+
+| 文件 | 作用 |
+|---|---|
+| `content/drafts.md` | 草稿箱这页：`draft = true` + `layout = 'drafts'` + `[_build] list = 'never'` |
+| `_default/drafts.html` | 列出 `where site.RegularPages ".Draft" true`，按 `.ByDate.Reverse` 排 |
+| `baseof.html` 的 `nav` | 菜单最前面的 `草稿 (N)`，`N` 是实时统计的草稿篇数 |
+| `baseof.html` 的 `.dev-menu` | 橙色 `#a4621c`，和普通菜单项区分（`:visited` 一起压住） |
+
+注意：`list = 'never'` 保证草稿箱自己不会出现在首页「最近的帖子」、时间线、图片墙，
+也不会被第 11 节的归档自检要求"归档"。

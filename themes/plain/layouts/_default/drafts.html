@@ -1,0 +1,22 @@
+{{ define "main" }}
+{{/* 草稿箱：只在本地预览（hugo server --buildDrafts）里可用。
+     页面本身是 draft = true，线上不会被构建；这个模板只负责把 .Draft 为真的文章列出来。 */}}
+<h1>{{ .Title }}</h1>
+
+{{ with .Content }}{{ . }}{{ end }}
+
+{{ $drafts := where site.RegularPages ".Draft" true }}
+{{ with $drafts }}
+  <p class="gallery-count">{{ len . }} 篇草稿，按日期倒序（这一页只在本地预览可见）</p>
+  <div class="post-list">
+    {{ range .ByDate.Reverse }}
+      <p>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
+      </p>
+    {{ end }}
+  </div>
+{{ else }}
+  <p class="gallery-count">没有草稿。</p>
+{{ end }}
+{{ end }}

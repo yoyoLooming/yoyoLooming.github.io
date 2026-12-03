@@ -1,0 +1,49 @@
+{{/*
+  本地预览自检：archives.md 里有没有漏掉「已发布（非草稿）」的文章。
+  做成全站右下角的悬浮通知，只在 hugo server（development 环境）输出，生产构建一个字都不输出。
+
+  数据来源：site.GetPage "/archives" 拿到档案馆页 → 读它的 .RawContent（原始 markdown）
+  → 用 replaceRE 去掉 <!-- 注释掉的草稿链接 --> → 逐篇检查已发布文章的 RelPermalink 有没有出现。
+
+  关闭按钮只记在当前标签页（sessionStorage），点掉之后这一轮预览就不再打扰。
+  想彻底不参与检查的页面，在它的 front matter 里写 noArchive = true。
+*/}}
+{{- $missing := slice -}}
+{{- if eq hugo.Environment "development" -}}
+  {{- with site.GetPage "/archives" -}}
+    {{- $raw := replaceRE "(?s)<!--.*?-->" "" .RawContent -}}
+    {{- range site.RegularPages -}}
+      {{- if and (not .Draft) (not .Params.noArchive) -}}
+        {{- $url := .RelPermalink -}}
+        {{- $urlNoSlash := strings.TrimSuffix "/" $url -}}
+        {{- if not (or (strings.Contains $raw $url) (strings.Contains $raw $urlNoSlash)) -}}
+          {{- $missing = $missing | append . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $missing -}}
+<div class="dev-check" id="archive-check" hidden>
+  <button class="dev-check-close" type="button" aria-label="关闭">×</button>
+  <p class="dev-check-title">⚠ {{ len . }} 篇已发布文章还没归档</p>
+  <ul>
+    {{- range . }}
+    <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+    {{- end }}
+  </ul>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('archive-check');
+    if (!box) return;
+    var dismissed = false;
+    try { dismissed = sessionStorage.getItem('archiveCheckDismissed') === '1'; } catch (e) {}
+    if (!dismissed) box.hidden = false;
+    box.querySelector('.dev-check-close').addEventListener('click', function () {
+      box.remove();
+      try { sessionStorage.setItem('archiveCheckDismissed', '1'); } catch (e) {}
+    });
+  })();
+</script>
+{{- end -}}

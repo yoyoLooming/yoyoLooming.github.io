@@ -263,6 +263,46 @@
       font-size: .92em;
       text-align: right;
     }
+
+    /* 本地开发服务器的归档自检悬浮通知（partials/dev-archive-check.html），生产构建不输出 */
+    .dev-check {
+      position: fixed;
+      left: 1rem;
+      bottom: 1rem;
+      z-index: 20;
+      max-width: min(22rem, calc(100vw - 2rem));
+      padding: .75em 2.1em .75em .95em;
+      border: 1px dashed #d08b3e;
+      border-radius: 6px;
+      background: #fdf6ec;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .1);
+      font-size: .85em;
+      line-height: 1.55;
+    }
+    .dev-check[hidden] { display: none; }
+    .dev-check-title { margin: 0 0 .35em; color: #a4621c; }
+    .dev-check ul { margin: 0; padding-left: 1.1em; }
+    .dev-check li { margin: 0 0 .15em; }
+    .dev-check-close {
+      position: absolute;
+      top: .15em;
+      right: .3em;
+      padding: .1em .3em;
+      border: 0;
+      background: none;
+      color: #a4621c;
+      font-size: 1.15em;
+      line-height: 1;
+      cursor: pointer;
+      opacity: .6;
+    }
+    .dev-check-close:hover { opacity: 1; }
+
+    /* 本地预览专属的菜单项（草稿箱）：橙色，和普通菜单项区分；:visited 一起压住 */
+    a.dev-menu,
+    a.dev-menu:visited {
+      color: #a4621c;
+    }
   </style>
 </head>
 <body>
@@ -276,6 +316,12 @@
   </div>
   <hr>
   <nav>
+    {{/* 仅本地预览可见：草稿箱入口，放在菜单最前面（线上既没有这个链接，/drafts/ 也不会被构建） */}}
+    {{ if eq hugo.Environment "development" }}
+      {{ with site.GetPage "/drafts" }}
+        <a class="dev-menu" href="{{ .RelPermalink }}" title="仅本地预览可见">草稿 ({{ len (where site.RegularPages ".Draft" true) }})</a>
+      {{ end }}
+    {{ end }}
     {{ range site.Menus.main }}
       <a href="{{ .URL }}">{{ .Name }}</a>
     {{ end }}
@@ -362,6 +408,9 @@
     }
   })();
 </script>
+
+{{/* 本地开发服务器才有的归档自检悬浮通知；生产构建不输出任何东西 */}}
+{{ partial "dev-archive-check.html" . }}
 
 </body>
 </html>
