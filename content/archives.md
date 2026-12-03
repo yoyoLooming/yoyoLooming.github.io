@@ -2,7 +2,7 @@
 title = '档案馆'
 url = '/archives/'
 
-[_build]
+[build]
   render = 'always'
   list = 'never'   # 归档页自己不进首页/帖子列表
 +++

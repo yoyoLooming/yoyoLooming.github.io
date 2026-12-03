@@ -44,7 +44,7 @@ themes/plain/layouts/shortcodes/
 
 ## 2. 内容约定（每个特殊页面靠 front matter 定行为）
 
-| 文件 | `url` | `layout` | `_build` | 作用 |
+| 文件 | `url` | `layout` | `build` | 作用 |
 |---|---|---|---|---|
 | `content/_index.md` | — | — | — | 首页正文（渲染在列表上方） |
 | `content/timeline.md` | `/timeline/` | `timeline` | `list: never` | 全部文章，按年份分组 |
@@ -52,7 +52,7 @@ themes/plain/layouts/shortcodes/
 | `content/gallery.md` | `/gallery/` | `gallery` | `list: never` | 全站图片墙 |
 | `content/random.md` | `/random/` | `random` | `list: never` | 随机跳一篇 |
 
-`[_build] list = 'never'` 的含义：页面照常生成、能访问，但**不出现在任何页面集合里**
+`[build] list = 'never'` 的含义：页面照常生成、能访问，但**不出现在任何页面集合里**
 （首页最近 5 条、时间线、图片墙的 `site.RegularPages` 都看不到它）。
 
 ⚠️ 副作用：`list: never` 的页面**也不会被图片墙扫描到**——因为它不在 `site.RegularPages` 里。
@@ -250,7 +250,7 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 配套细节：
 
 - 草稿（`.Draft`）不参与检查 —— 所以 archives.md 里被注释掉的草稿链接不会报「漏归档」。
-- `[_build] list = 'never'` 的页面（archives / timeline / gallery / random）不在
+- `[build] list = 'never'` 的页面（archives / timeline / gallery / random）不在
   `site.RegularPages` 里，天然不会被要求归档。
 - 某些页面你根本不想放进档案馆（比如工具页），在它的 front matter 里写 `noArchive = true` 即可跳过。
 - 判定用的是「URL 字面出现」，所以链接写成 `/about`（少了结尾斜杠）也算命中；
@@ -273,7 +273,7 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 
 | 文件 | 作用 |
 |---|---|
-| `content/drafts.md` | 草稿箱这页：`draft = true` + `layout = 'drafts'` + `[_build] list = 'never'` |
+| `content/drafts.md` | 草稿箱这页：`draft = true` + `layout = 'drafts'` + `[build] list = 'never'` |
 | `_default/drafts.html` | 列出 `where site.RegularPages ".Draft" true`，按 `.ByDate.Reverse` 排 |
 | `baseof.html` 的 `nav` | 菜单最前面的 `草稿 (N)`，`N` 是实时统计的草稿篇数 |
 | `baseof.html` 的 `.dev-menu` | 橙色 `#a4621c`，和普通菜单项区分（`:visited` 一起压住） |
