@@ -315,6 +315,50 @@
       color: #666;
       font-size: 1.05em;
     }
+
+    /* 点击复制按钮（shortcodes/copy.html）：长得像正文里的链接，虚线底提示可点 */
+    .copy-btn {
+      position: relative;
+      font: inherit;
+      color: var(--link);
+      background: none;
+      border: 0;
+      border-bottom: 1px dashed currentColor;
+      padding: 0;
+      cursor: pointer;
+    }
+    .copy-btn.copied { color: #3a7d44; border-bottom-color: transparent; }
+    .copy-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+    /* 悬停 / 聚焦 / 刚点过时，在文字正上方立刻浮出的小提示（图标 + 文字） */
+    .copy-tip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: .3em;
+      padding: .16em .5em;
+      border-radius: 4px;
+      background: #333;
+      color: #fff;
+      font-size: .78em;
+      line-height: 1.5;
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .copy-tip-icon { flex: none; }
+    .copy-btn:hover .copy-tip,
+    .copy-btn:focus-visible .copy-tip,
+    .copy-btn.copied .copy-tip {
+      opacity: 1;
+      visibility: visible;
+    }
+    .copy-btn.copied .copy-tip { background: #3a7d44; }
   </style>
 </head>
 <body>
@@ -418,6 +462,54 @@
       document.body.appendChild(h);
       h.addEventListener('animationend', function () { h.remove(); });
     }
+  })();
+</script>
+
+{{/* 点击复制：页面上任何带 .copy-btn 的元素，点一下把 data-copy 的内容复制到剪贴板。
+     原文文字始终不动，只改上方那个小提示的文字（点击复制 → 复制成功）。 */}}
+<script>
+  (function () {
+    if (!document.querySelector('.copy-btn')) return;
+
+    // 剪贴板 API 不可用（非 https / 老浏览器）时的兜底
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('.copy-btn');
+      if (!btn || btn.classList.contains('copied')) return;
+      var text = btn.dataset.copy || '';
+      var tip = btn.querySelector('.copy-tip-text');
+
+      function done() {
+        btn.classList.add('copied');
+        if (tip) tip.textContent = btn.dataset.copied || '复制成功';
+        setTimeout(function () {
+          btn.classList.remove('copied');
+          if (tip) tip.textContent = btn.dataset.tip || '点击复制';
+        }, 1200);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallbackCopy(text);
+          done();
+        });
+      } else {
+        fallbackCopy(text);
+        done();
+      }
+    });
   })();
 </script>
 

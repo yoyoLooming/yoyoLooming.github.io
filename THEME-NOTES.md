@@ -210,6 +210,7 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 | 归档自检的文案 / 开关 | `partials/dev-archive-check.html` |
 | 草稿箱页面 / 菜单项 | `content/drafts.md` + `_default/drafts.html` + `baseof.html` 的 `nav` 里那段 `dev-menu` |
 | 404 页的那句话 | `themes/plain/layouts/404.html`（样式是 `baseof.html` 的 `.not-found`） |
+| 点击复制的按钮 | `themes/plain/layouts/shortcodes/copy.html` + `baseof.html` 的 `.copy-btn` 与那段脚本 |
 
 ---
 
@@ -285,3 +286,38 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
   45vh 是量过的——再大一点（比如 50vh）整页就会多出一条滚动条。
 - 生成位置是站点根的 `public/404.html`，GitHub Pages 会自动拿它兜 404。
 - 想改文案直接改 `404.html`；想让 404 页也带个「回首页」链接，在那里加一个 `<a>` 就行。
+
+---
+
+## 14. 点击复制：copy 短代码
+
+正文里任何想让人一键复制的东西（邮箱、命令、密钥）都可以用：
+
+```markdown
+{{< copy "a18660203656@163.com" >}}              <!-- 显示内容本身 -->
+{{< copy "a18660203656@163.com" "点我复制" >}}    <!-- 自定义显示文字，复制的内容不变 -->
+```
+
+| 文件 | 作用 |
+|---|---|
+| `themes/plain/layouts/shortcodes/copy.html` | 输出 `<button class="copy-btn" data-copy="…"><span class="copy-tip">图标 + 点击复制</span></button>` |
+| `baseof.html` 的 `.copy-btn` / `.copy-tip` | 文字保持链接色 + 虚线底边；提示是绝对定位在文字正上方的深色小胶囊（`left:50%` + `translateX(-50%)`，`bottom: calc(100% + 6px)`） |
+| `baseof.html` 末尾那段脚本 | 事件委托点击 `.copy-btn` → 优先 `navigator.clipboard.writeText`，失败或不可用时退化成 `textarea` + `execCommand('copy')` |
+
+交互（原文文字从头到尾不变）：
+
+| 时机 | 表现 |
+|---|---|
+| 悬停 / 键盘聚焦 | 提示立刻浮现（无过渡延迟）：📋 点击复制 |
+| 点击后 | 提示文字变「复制成功」、底色变绿；**正文里的邮箱文字不动**；1.2 秒后提示复原 |
+| 移动端（没有 hover） | 点击时 `.copied` 类让提示临时显示 1.2 秒，同样能看见「复制成功」 |
+
+细节：
+
+- 用 `<button type="button">` 而不是 `<span>`：天然可 Tab 聚焦、Enter/空格触发，
+  `:focus-visible` 有描边；提示本身 `aria-hidden="true"` + 按钮上 `aria-label="复制 …"`，
+  读屏不会被「点击复制」干扰。
+- 提示 `pointer-events: none`，鼠标划过提示本身不会抖。
+- 实测：提示中心 x 与按钮中心 x 完全对齐（669 = 669），提示底边比按钮顶边高 6px；
+  点击后 `navigator.clipboard.readText()` 读回 `a18660203656@163.com`。
+- 目前用在 `content/about.md` 的「✉ 联系我」那行。
