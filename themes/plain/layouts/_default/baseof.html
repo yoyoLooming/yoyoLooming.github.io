@@ -68,9 +68,10 @@
     /* 正文：两端对齐（中文排版常用），最后一行仍自然收齐 */
     main { text-align: justify; }
 
-    /* 正文图片：宽度不超过阅读栏，高度不超过 params.imageMaxHeight（默认 60vh） */
+    /* 正文图片：默认居中，宽度不超过阅读栏，高度不超过 params.imageMaxHeight（默认 60vh） */
     main img {
       display: block;
+      margin: 0 auto;
       width: auto;
       max-width: 100%;
       height: auto;

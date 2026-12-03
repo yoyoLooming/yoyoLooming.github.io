@@ -97,8 +97,12 @@ themes/plain/layouts/shortcodes/
 - **菜单**：`nav { display: flex; justify-content: flex-end; gap: 0 1em }` —— 整体靠右，
   最后一项贴齐阅读栏右边缘；窄屏换行时每一行都右对齐。
 - **正文**：`text-align: justify`（两端对齐）。
-- **正文图片**：`width: auto; max-width: 100%; max-height: 60vh` ——
-  大图缩到阅读栏宽度或 60vh 高度（取更严的那个），**小图保持原尺寸不放大**。
+- **正文图片**：默认**居中**（`main img { display: block; margin: 0 auto }`），
+  `width: auto; max-width: 100%; max-height: 60vh` ——
+  大图缩到阅读栏宽度或 60vh 高度（取更严的那个），**小图保持原尺寸不放大、左右均分留白**。
+- **图片小字**：markdown 图片统一走 `_default/_markup/render-image.html`，被包成
+  `<figure><img><figcaption>`：小字优先取 `![说明](/x.jpg "标题")` 里的 **title**，
+  没写 title 就用 **alt 说明**；alt 为空则不显示小字。样式 `figcaption { font-size: .9em; color: #666; text-align: center }`。
 - **引用块**：浅灰底 + 3px 深灰左竖条 + 4px 圆角。
 - **首页**：自我介绍（`.Content`）+「最近的帖子」小标题（Times 1.7em）+ 最近 5 条。
 - **列表行**：`YYYY-MM-DD 标题`，正文同字号，日期与标题之间 `0.6em`。
@@ -115,6 +119,10 @@ themes/plain/layouts/shortcodes/
 ```
 
 高度受限时宽度自动收缩，长宽比不变（`width:auto` + `max-height`）。
+
+> 区别：`{{< img >}}` 短代码直接输出 figure（可控制 `maxHeight`、`caption` 自己写）；
+> 普通 markdown 图片由 `render-image.html` 钩子包成 figure，小字自动取自 title / alt。
+> 两者最终长得一样，都居中。
 
 ---
 

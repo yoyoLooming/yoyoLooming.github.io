@@ -1,0 +1,16 @@
+{{/*
+  正文图片的渲染钩子：所有 markdown 图片（![说明](/path.jpg)）都统一变成 figure + figcaption。
+
+  · 图片居中：baseof.html 里 main img 的 margin: 0 auto 负责
+  · 下方小字取的顺序：![说明](/x.jpg "标题") 里的 title → 没有 title 就用 alt 说明
+    （alt 为空就不渲染 figcaption）
+  · 想单独控制尺寸/高度时用 {{< img >}} 短代码，那个不会经过这里
+*/}}
+{{- $alt := .Text | plainify -}}
+{{- $caption := .Title | default $alt -}}
+<figure class="post-figure">
+  <img src="{{ .Destination | safeURL }}" alt="{{ $alt }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
+  {{- with $caption }}
+  <figcaption>{{ . }}</figcaption>
+  {{- end }}
+</figure>
