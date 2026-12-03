@@ -30,12 +30,27 @@
       text-decoration: underline;
     }
 
-    /* 阅读宽度：竖向单栏，整页只占一列，居中，行宽控制在 ~40em */
+    /* 页面外框：横向撑满整个窗口（不再受阅读栏约束），纵向至少一屏高。
+       副标题用绝对定位钉在它的右下角，于是：
+         · 内容不足一屏 → 落在窗口右下角
+         · 内容超过一屏 → 落在页面（文档）右下角
+       横向始终贴窗口最右边，跟 40em 阅读栏无关。 */
     body {
+      margin: 0;
+      line-height: 1.7;
+    }
+
+    .page {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;   /* 移动端地址栏收放时更准 */
+    }
+
+    /* 阅读宽度：竖向单栏，整页只占一列，居中，行宽控制在 ~40em */
+    .column {
       max-width: 40em;
       margin: 0 auto;
       padding: 3em 1.25em 6em;
-      line-height: 1.7;
     }
 
     /* 引用块：浅灰底色 + 左侧深色细竖条，宽度撑满阅读栏 */
@@ -120,12 +135,8 @@
 
     .gallery-count { color: #666; font-size: .9em; }
 
-    /* 页头第一行：标题在左，副标题紧挨在它右边，两者基线对齐 */
+    /* 页头第一行：现在只剩大标题 */
     .site-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 1em;
       margin-bottom: 1em;
     }
 
@@ -139,7 +150,71 @@
     }
     .site-title a { text-decoration: none; color: inherit; }
 
-    .site-subtitle { margin: 0; }
+    /* 副标题：钉在页面右下角（详见 .page 的注释），字号比正文小一档，颜色压淡。
+       right / bottom 用 rem，锚点就是窗口边缘，和阅读栏无关。
+       它同时是爱心的点击入口，所以：能接住鼠标（pointer-events: auto）、
+       不参与文字选中（连点也不会把 © 那行选框带出来）、鼠标样式保持默认箭头。 */
+    .site-subtitle {
+      position: absolute;
+      right: .75rem;
+      bottom: .6rem;
+      margin: 0;
+      font-size: .78em;
+      line-height: 1.2;
+      color: #8a8a8a;
+      text-align: right;
+      pointer-events: auto;
+      cursor: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;   /* 手机上点它不闪一下蓝框 */
+    }
+
+    /* 爱心彩蛋：点击副标题蹦出来的一颗心。
+       走一条抛物线：先快后慢升到顶点，再加速落下去，落地前淡出消失。
+       --dx（水平落点）/ --peak（顶点高度，负值）/ --drop（落点，正值）/ --rot 都由 JS 随机写入，
+       所以每颗心的角度、高度、时长都不一样。 */
+    .heart {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      line-height: 1;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      transform: translate(-50%, -50%);
+      animation: heart-arc var(--dur, 1300ms) linear forwards;
+      animation-delay: var(--delay, 0ms);
+      will-change: transform, opacity;
+    }
+
+    @keyframes heart-arc {
+      /* 起点：从点击处弹出，一瞬间放大 */
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) translate(0px, 0px) scale(.45) rotate(0deg);
+        animation-timing-function: cubic-bezier(.15, .8, .4, 1);   /* 上升：先快后慢 */
+      }
+      10% { opacity: 1; }
+      48% {
+        /* 顶点：水平方向已经飞出一半多一点 */
+        transform: translate(-50%, -50%) translate(calc(var(--dx, 40px) * .55), var(--peak, -100px)) scale(1.08) rotate(calc(var(--rot, 15deg) * .5));
+        animation-timing-function: cubic-bezier(.6, 0, .9, .4);    /* 下落：越来越快 */
+      }
+      88% { opacity: .85; }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) translate(var(--dx, 40px), var(--drop, 60px)) scale(.9) rotate(var(--rot, 15deg));
+      }
+    }
+
+    /* 系统开了「减少动态效果」时，不飞，只在原地淡入淡出 */
+    @media (prefers-reduced-motion: reduce) {
+      .heart { animation-name: heart-fade; animation-delay: 0ms; }
+    }
+    @keyframes heart-fade {
+      0%   { opacity: 0; transform: translate(-50%, -50%); }
+      25%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -50%); }
+    }
 
     /* 标题区下方的分割线 */
     .site-head + hr {
@@ -153,9 +228,13 @@
     header { margin-bottom: 3em; }
     footer { margin-top: 4em; }
 
-    /* 菜单：颜色和下划线走上面的统一规则，这里只管间距 */
-    nav a {
-      margin-right: 1em;
+    /* 菜单：整体靠右排列，最后一项贴齐阅读栏右边缘；项与项之间用 gap 控制间距
+       （颜色和下划线走上面的统一规则）。窄屏换行时也是每行右对齐。 */
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0 1em;
     }
 
     /* 首页「最近的帖子」小标题 */
@@ -177,14 +256,23 @@
     /* 文章列表：一行「YYYY-MM-DD 标题」，和正文同字号 */
     .post-list p { margin: 0 0 .45em; }
     .post-list time { margin-right: .6em; }
+
+    /* 首页列表末尾的「>> 阅读更多」：比正文小一点，靠右收尾 */
+    .more-link {
+      margin: 1.3em 0 0;
+      font-size: .92em;
+      text-align: right;
+    }
   </style>
 </head>
 <body>
 
+<div class="page">
+<div class="column">
+
 <header>
   <div class="site-head">
     <h1 class="site-title"><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></h1>
-    {{ with site.Params.subtitle }}<p class="site-subtitle">{{ . }}</p>{{ end }}
   </div>
   <hr>
   <nav>
@@ -201,6 +289,79 @@
 <footer>
   {{ with site.Copyright }}<p>&copy; {{ . }}</p>{{ end }}
 </footer>
+
+</div>{{/* /.column 阅读栏 */}}
+
+{{/* 副标题：.page 的右下角；页面不足一屏时即窗口右下角 */}}
+{{ with site.Params.subtitle }}<p class="site-subtitle">{{ . }}</p>{{ end }}
+
+</div>{{/* /.page */}}
+
+{{/* 副标题彩蛋：点一下蹦 1 颗心，连点 2/3/4 下分别蹦 2/3/4 颗（封顶 4 颗）；
+     每颗都是一条抛物线：升起 → 顶点 → 落下 → 淡出，出场时间、角度、高度各不相同。
+     全程不选中文字（mousedown 一并拦掉）。 */}}
+<script>
+  (function () {
+    var el = document.querySelector('.site-subtitle');
+    if (!el) return;
+
+    var HEART         = '❤️';   // 先只用一种爱心
+    var COMBO_GAP     = 800;    // 两次点击间隔超过它，连击清零（毫秒）
+    var MAX_PER_CLICK = 4;      // 单次点击最多几颗：1 → 2 → 3 → 4，之后恒为 4
+    var MAX_ALIVE     = 48;     // 同屏最多几颗，防止狂点卡顿
+    var STAGGER       = 90;     // 同一批里相邻两颗的出场间隔基准（毫秒），叠加上随机抖动
+
+    var combo = 0, lastClick = 0;
+
+    // 按下就拦掉默认行为：不会起选框，双击/三击也就选不中 © 那行
+    el.addEventListener('mousedown', function (e) { e.preventDefault(); });
+
+    el.addEventListener('click', function (e) {
+      var now = performance.now();
+      combo = (now - lastClick < COMBO_GAP) ? combo + 1 : 0;   // 连点累加，停顿就清零
+      lastClick = now;
+
+      var count = Math.min(combo + 1, MAX_PER_CLICK);   // 第 1/2/3/4 下 → 1/2/3/4 颗
+      for (var i = 0; i < count; i++) spawn(e.clientX, e.clientY, i);
+    });
+
+    function spawn(x, y, i) {
+      if (document.querySelectorAll('.heart').length >= MAX_ALIVE) return;
+
+      var h = document.createElement('span');
+      h.className = 'heart';
+      h.textContent = HEART;
+
+      // 起跳点：就是鼠标按下的那个坐标，不做任何偏移（心是 translate(-50%,-50%) 居中的）
+      h.style.left = x + 'px';
+      h.style.top  = y + 'px';
+      h.style.fontSize = (15 + Math.random() * 6).toFixed(1) + 'px';
+
+      // 每颗心自己的一组抛物线参数：顶点高低、落点远近、旋转都随机
+      // 方向优先选空间大的那边，且水平位移不超过剩余空间，避免飞出视口被裁掉
+      var roomRight = window.innerWidth - x - 10;
+      var roomLeft  = x - 10;
+      var dir, room;
+      if (roomRight < 30 && roomLeft > roomRight)        { dir = -1; room = roomLeft; }
+      else if (roomLeft < 30 && roomRight > roomLeft)    { dir = 1;  room = roomRight; }
+      else { dir = Math.random() < 0.5 ? -1 : 1; room = dir > 0 ? roomRight : roomLeft; }
+      var dx   = dir * Math.min(26 + Math.random() * 56, Math.max(room, 0));   // 水平落点
+      var peak = -(58 + Math.random() * 88);            // 顶点高度 58–146px
+      var drop = 34 + Math.random() * 50;               // 落点比起跳点低 34–84px（掉出视野）
+      h.style.setProperty('--dx',   dx.toFixed(0) + 'px');
+      h.style.setProperty('--peak', peak.toFixed(0) + 'px');
+      h.style.setProperty('--drop', drop.toFixed(0) + 'px');
+      h.style.setProperty('--rot',  (dir * (10 + Math.random() * 20)).toFixed(0) + 'deg');
+      h.style.setProperty('--dur',  (1150 + Math.random() * 450).toFixed(0) + 'ms');
+
+      // 同一批里靠后的心晚一点出场（再叠一点随机），所以不会同时出现
+      h.style.setProperty('--delay', (i * (STAGGER + Math.random() * 70)).toFixed(0) + 'ms');
+
+      document.body.appendChild(h);
+      h.addEventListener('animationend', function () { h.remove(); });
+    }
+  })();
+</script>
 
 </body>
 </html>

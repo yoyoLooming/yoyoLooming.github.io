@@ -11,6 +11,9 @@
   {{ end }}
 </div>
 
+{{/* 列表下方的「阅读更多」：跳到时间线页（content/timeline.md，地址 /timeline/） */}}
+<p class="more-link"><a href="{{ "timeline/" | relURL }}">&gt;&gt; 阅读更多</a></p>
+
 {{/* 列表下方的一段文字：在 _index.md 的 front matter 里写 list_note = "..." */}}
 {{ with .Params.list_note }}
   <div class="list-note">{{ . | markdownify }}</div>

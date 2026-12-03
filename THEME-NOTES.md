@@ -65,10 +65,10 @@ themes/plain/layouts/shortcodes/
 | 键 | 当前值 | 用在哪 |
 |---|---|---|
 | `title` | yoyo_looming's blog | 页头大标题、`<title>` |
-| `params.subtitle` | 我想你 | 页头标题右侧 |
+| `params.subtitle` | 我想你 | 页面右下角（贴着窗口最右边，不受阅读栏约束） |
 | `copyright` | 2026 yoyo_looming | 页脚 `©` |
 | `params.imageMaxHeight` | `60vh` | 正文图片的最大高度（宽度永远不超过阅读栏） |
-| `[[menu.main]]` | 时间线 / 档案馆 / 标签 / 图片 / 关于 / surprise me | 页头菜单，按 `weight` 排序 |
+| `[[menu.main]]` | 时间线 / 档案馆 / 标签 / 图片 / 关于 / surprise me | 页头菜单，按 `weight` 排序，整体右对齐 |
 | `[taxonomies]` | 只有 `tag` | `category` 已停用，`/categories/` 不再生成 |
 
 ---
@@ -90,7 +90,12 @@ themes/plain/layouts/shortcodes/
 
 ## 5. 版式细节
 
-- **阅读栏**：`body { max-width: 40em; margin: 0 auto }`，整站单栏居中。
+- **阅读栏**：`body` 只管铺满窗口，宽度约束在内层 `.column { max-width: 40em; margin: 0 auto }`，整站单栏居中。
+- **副标题**：`<p class="site-subtitle">` 是 `.page`（`min-height: 100vh/100dvh; position: relative`）的绝对定位子元素，
+  `right/bottom` 贴窗口边缘：页面不足一屏 → 窗口右下角；内容超过一屏 → 页面（文档）右下角。
+  字号 `.78em`、颜色 `#8a8a8a`、`pointer-events: auto` + `user-select: none`（能点、但点不出选框）。
+- **菜单**：`nav { display: flex; justify-content: flex-end; gap: 0 1em }` —— 整体靠右，
+  最后一项贴齐阅读栏右边缘；窄屏换行时每一行都右对齐。
 - **正文**：`text-align: justify`（两端对齐）。
 - **正文图片**：`width: auto; max-width: 100%; max-height: 60vh` ——
   大图缩到阅读栏宽度或 60vh 高度（取更严的那个），**小图保持原尺寸不放大**。
@@ -113,15 +118,52 @@ themes/plain/layouts/shortcodes/
 
 ---
 
-## 7. 两个 JS 小功能
+## 7. 三个 JS 小功能
 
 | 位置 | 功能 | 实现 |
 |---|---|---|
 | `random.html` | 打开 `/random/` 随机跳到一篇文章 | 构建时把全部文章 URL 输出成 JS 数组，`location.replace` 随机取一个（不留历史记录） |
 | `gallery.html` | 图片墙卡片随鼠标倾斜 | `pointermove` 算指针在格子内的相对位置 → `rotateX/rotateY`（最大 10°）+ `scale(1.04)`，`pointerleave` 归位 |
+| `baseof.html` 末尾 | 点右下角副标题冒爱心（藏在 `<p class="site-subtitle">` 上，全站都有） | 见下 |
 
 图片墙悬停时底部浮出文章标题，超过 8 个字截断（服务端 `strings.RuneCount` + `substr`，
 不是靠 CSS 宽度算的），底色 `rgba(242,242,242,.82)`。
+
+### 副标题的爱心彩蛋
+
+点一下「我想你」，就从**鼠标那个像素**上蹦出爱心（`❤️`，暂时只用这一种），走一条抛物线：
+先快后慢升到顶点，再加速落下去，掉出画面底部时淡出，`animationend` 时 `remove()`。
+
+连点数量递增，封顶 4 颗；同一批里每颗的出场时间、角度、顶点高度都不一样，不会同时冒出来：
+
+| 变量 | 值 | 含义 |
+|---|---|---|
+| `COMBO_GAP` | `800` | 两次点击间隔超过它，连击清零（回到 1 颗） |
+| `MAX_PER_CLICK` | `4` | 第 1/2/3/4 次点击 → 1/2/3/4 颗，之后恒为 4 颗 |
+| `MAX_ALIVE` | `48` | 同屏最多几颗，防止狂点卡顿 |
+| `STAGGER` | `90` | 同一批里相邻两颗的出场间隔基准（外加 0–70ms 随机抖动） |
+
+CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧里用：
+
+| 变量 | 范围 | 作用 |
+|---|---|---|
+| `--dx` | ±26–82px（受剩余视口空间限制） | 水平落点，决定飞出角度 |
+| `--peak` | -58 – -146px | 顶点高度 |
+| `--drop` | +34 – +84px | 落点比起跳点低多少（掉出窗口底部） |
+| `--rot` | ±10–30deg | 飞行中的旋转 |
+| `--dur` | 1150–1600ms | 整条抛物线的时长 |
+
+关键帧 `heart-arc`：0% 用 `cubic-bezier(.15,.8,.4,1)` 减速上升，48% 到顶点后换成
+`cubic-bezier(.6,0,.9,.4)` 加速下落，88% 开始淡出。字号 15–21px 随机。
+
+起跳点就是 `e.clientX / e.clientY`，不做任何偏移（`.heart` 用 `translate(-50%,-50%)` 居中），
+所以爱心是从鼠标尖上、而不是从文字框中心冒出来的。方向优先选空间大的一侧，
+水平位移不超过剩余宽度，贴窗口右边缘也不会飞出视口。
+
+副标题上 `pointer-events: auto` + `user-select: none` + `cursor: auto` + `mousedown` 里 `preventDefault()`：
+能接住点击、鼠标样式保持默认箭头，而且连点、双击、三击都不会选中文字
+（否则点击穿透到 body，会把 © 那行选出来）。
+系统开了「减少动态效果」时，爱心只原地淡入淡出（`heart-fade`），不飞。
 
 ---
 
@@ -154,9 +196,14 @@ themes/plain/layouts/shortcodes/
 |---|---|
 | 链接 / 引用条 / 圆角配色 | `baseof.html` 的 `:root` 四个变量 |
 | 首页显示几条 | `index.html` 里的 `first 5` |
-| 阅读栏宽度 | `baseof.html` 的 `body { max-width: 40em }` |
+| 阅读栏宽度 | `baseof.html` 的 `.column { max-width: 40em }` |
+| 副标题字号 / 位置 | `baseof.html` 的 `.site-subtitle { font-size / right / bottom }` |
+| 爱心数量 / 出场间隔 | `baseof.html` 末尾 `<script>` 里的 `MAX_PER_CLICK` / `STAGGER` |
+| 爱心抛物线（高度、角度、时长） | `baseof.html` 的 `@keyframes heart-arc` 与 `spawn()` 里的 `--peak` / `--dx` / `--dur` |
 | 正文图片高度上限 | `config.toml` 的 `params.imageMaxHeight` |
 | 菜单项与顺序 | `config.toml` 的 `[[menu.main]]` 与 `weight` |
+| 菜单靠左还是靠右 | `baseof.html` 的 `nav { justify-content: flex-end }`（靠左改成 `flex-start`） |
+| 首页「阅读更多」文案 / 对齐 | `index.html` 里的 `&gt;&gt; 阅读更多` 与 `baseof.html` 的 `.more-link` |
 | 图片墙每行几格 | `baseof.html` 的 `.gallery { grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)) }` |
 | 卡片倾斜幅度 | `gallery.html` 里 JS 的 `var MAX = 10` |
 | 标题截断字数 | `gallery.html` 里 `strings.RuneCount … > 8` 与 `substr … 0 8` |
