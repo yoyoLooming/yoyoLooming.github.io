@@ -35,4 +35,7 @@ tags = ['社交']
 
 ## 最后放一个搞笑的meme
 
+"你们在笑什么呢, 没有人在说话啊?"  
+*我和我的bro
+
 ![脑电波](/images/social-frequency-attention/brain-wave.png)
