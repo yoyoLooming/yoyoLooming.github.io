@@ -5,3 +5,10 @@
 
 # 本地截图 / 预览用的临时目录
 .preview/
+
+# 排查文件权限时工具留下的临时目录（含 ACL 备份与报告，不需要进仓库）
+.dsh-acl-recovery/
+
+# 还没被任何文章引用的动画小页面：先不进仓库。
+# 以后想在文章里用 {{< anim name="github-grid" >}} 时，把这行删掉再提交。
+static/anim/github-grid/
