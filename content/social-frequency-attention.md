@@ -39,3 +39,5 @@ tags = ['社交']
 *我和我的bro
 
 ![脑电波](/images/social-frequency-attention/brain-wave.png)
+
+和对上电波的朋友一起玩耍真的很快乐啊, 我喜欢的剧和他喜欢的剧都差不多!
