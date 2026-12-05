@@ -14,18 +14,116 @@
   "page" .
   "intensity" "words"
   "days" 730
+  "link_mode" "anchor"
 ) }}
 
+<style>
+  /* 点格子会跳到下面列表里对应那一周；给个平滑滚动，别硬跳 */
+  html { scroll-behavior: smooth; }
+
+  /* 定位提示：被 :target 命中的那一周，条目下方画一道蓝线。
+     先 scaleX 0→1（origin 在左）从左往右长出来；长满那一刻把 origin 换成右，
+     再 1→0 —— 右端固定、左端向右退，看着就是「从左边开始擦掉、擦到右边」。 */
+  .post-list p { position: relative; }
+
+  .post-list p:target::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.45em;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--link, #4f7196);
+    animation: hea-week-line 1.8s ease-in-out both;
+  }
+
+  @keyframes hea-week-line {
+    0%   { transform: scaleX(0); transform-origin: left; }
+    10%  { transform: scaleX(0); transform-origin: left; }
+    48%  { transform: scaleX(1); transform-origin: left; }
+    54%  { transform: scaleX(1); transform-origin: right; }
+    92%  { transform: scaleX(0); transform-origin: right; }
+    100% { transform: scaleX(0); transform-origin: right; }
+  }
+
+  /* 右侧垂直居中的「回到顶部」。
+     横向不贴浏览器边缘，而是贴着阅读栏右缘：.column 是 max-width 40em + 左右各 1.25em 内边距，
+     总宽 42.5rem，居中后右缘就在「视口中心 + 21.25rem」，按钮再往右让出 .6rem 的缝。
+     窄屏（≤48rem）时栏宽撑满，这个算法会溢出，退回贴右边。 */
+  .to-top {
+    position: fixed;
+    top: 50%;
+    left: calc(50% + 21.25rem + .6rem);
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgba(79, 113, 150, .26);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    color: var(--link, #4f7196);
+    font: inherit;
+    font-size: .95rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 50;
+    transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+  }
+
+  .to-top:hover,
+  .to-top:focus-visible {
+    background: #f1f6fa;
+    border-color: rgba(79, 113, 150, .5);
+    outline: none;
+  }
+
+  @media (max-width: 48rem) {
+    .to-top {
+      left: auto;
+      right: 2px;
+      width: 30px;
+      height: 30px;
+      opacity: .85;
+    }
+  }
+</style>
+
 {{/* GroupByDate 按年份分组：每组有 .Key（年份字符串）和 .Pages（该年的文章） */}}
+{{- $seenWeeks := dict -}}
 {{ range site.RegularPages.GroupByDate "2006" }}
   <h2 class="year-title">{{ .Key }}</h2>
   <div class="post-list">
     {{ range .Pages }}
-      <p>
+      {{- /* 热力图的格子按「周一日期」命名锚点，这里给每周第一篇文章挂上 id="w<周一>"。
+             同一周只挂一次：跨年时那周的几篇会被分到两个年份组里，重复 id 会让跳转失灵。 */ -}}
+      {{- $weekdayOffset := mod (add .Date.Weekday 6) 7 -}}
+      {{- $weekKey := (.Date.AddDate 0 0 (mul -1 $weekdayOffset)).Format "2006-01-02" -}}
+      {{- $anchor := "" -}}
+      {{- if not (index $seenWeeks $weekKey) -}}
+        {{- $anchor = printf "w%s" $weekKey -}}
+        {{- $seenWeeks = merge $seenWeeks (dict $weekKey true) -}}
+      {{- end -}}
+      <p{{ with $anchor }} id="{{ . }}"{{ end }}>
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
         <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
       </p>
     {{ end }}
   </div>
 {{ end }}
+
+<button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" data-to-top>&#8593;</button>
+
+<script>
+  /* 回到顶部。页面本身已经设了 scroll-behavior: smooth，这里指定 behavior 只是更明确 */
+  (function () {
+    var btn = document.querySelector('[data-to-top]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+</script>
 {{ end }}

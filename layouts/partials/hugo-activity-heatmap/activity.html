@@ -18,6 +18,10 @@
     date_field       "Date" | "PublishDate" | "Lastmod"
     noun_singular / noun_plural   量词，默认「篇」
     show_start       图例里是否标出最早一篇的日期，默认 false
+    link_mode        "page"（默认，跳 activity_url?week=…）| "anchor"（跳本页 #w<周一日期>）
+
+  用 link_mode="anchor" 时，宿主页面要自己给出锚点 id：在该周第一篇文章上写
+  id="w<周一日期>"，日期格式 2006-01-02（时间线页就是这么干的）。
 
   按字数着色：
     intensity        "count"（默认，按篇数）| "words"（按累计字数）
@@ -55,6 +59,13 @@
 {{- $binaryInactiveLabel := default "无" (index . "legend_inactive_label") -}}
 {{- $binaryActiveLabel := default "有更新" (index . "legend_active_label") -}}
 {{- $activityURL := default ("/activity/" | relURL) (index . "activity_url") -}}
+{{- /* 格子的去处：
+       "page"   → 跳到 activity_url?week=周一日期（独立的一周详情页）
+       "anchor" → 跳到本页锚点 #w<周一日期>（时间线页把锚点挂在该周第一篇文章上） */ -}}
+{{- $linkMode := lower (printf "%v" (default "page" (index . "link_mode"))) -}}
+{{- if not (in (slice "page" "anchor") $linkMode) -}}
+  {{- $linkMode = "page" -}}
+{{- end -}}
 {{- $intensity := lower (printf "%v" (default "count" (index . "intensity"))) -}}
 {{- if and (ne $intensity "words") (ne $intensity "count") -}}
   {{- $intensity = "count" -}}
@@ -673,7 +684,11 @@
                   {{- $cellLabel = printf "%s · %d 字" $cellLabel $weekWords -}}
                 {{- end -}}
                 {{- if gt $weekItems 0 -}}
-                  <a class="hea-cell hea-week-link {{ $stateClass }}" href="{{ $activityURL }}?week={{ $weekKey }}" aria-label="{{ $cellLabel }}"></a>
+                  {{- $weekHref := printf "%s?week=%s" $activityURL $weekKey -}}
+                  {{- if eq $linkMode "anchor" -}}
+                    {{- $weekHref = printf "#w%s" $weekKey -}}
+                  {{- end -}}
+                  <a class="hea-cell hea-week-link {{ $stateClass }}" href="{{ $weekHref }}" aria-label="{{ $cellLabel }}"></a>
                 {{- else -}}
                   <span class="hea-cell {{ $stateClass }}" role="img" aria-label="{{ $cellLabel }}"></span>
                 {{- end -}}
