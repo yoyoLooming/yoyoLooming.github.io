@@ -1,0 +1,652 @@
+{{- /*
+  来源：github.com/kalsdjf23/hugo-activity-heatmap v0.1.3（MIT，作者 Hugo Melis）
+  本文件为本地副本，改动较大，按块说明：
+    1. 全文中文化（标题、月份、图例、tooltip、起始日）
+    2. 视觉贴合本站 plain 主题：去掉深色模式与卡片外壳，配色改为主题的灰蓝单色阶
+    3. 粒度改成「周」：一个格子 = 一整个自然周（周一到周日）的汇总，
+       布局为「每个月一行、行内 4~5 个格子」，左侧标月份
+    4. 新增按字数着色（原版只有按篇数）
+  ------------------------------------------------------------------------------
+  用法：
+    {{ partial "hugo-activity-heatmap/activity.html" (dict "page" . ) }}
+  通用参数：
+    section          只统计某个 section，默认 "" = 全站
+    days             时间窗口，默认 365（要 12 个月就保持 365，半年会剩 6~7 行）
+    title            自定义标题
+    mode             "density"（默认，按量分 4 级）| "binary"（只看有没有）
+    date_field       "Date" | "PublishDate" | "Lastmod"
+    noun_singular / noun_plural   标题与 tooltip 里用的量词，默认「篇」
+    show_start       是否在图例里标出最早一篇的日期，默认 false
+
+  按字数着色：
+    intensity         "count"（默认，按篇数分级）| "words"（按每周累计字数分级）
+    word_metric       intensity="words" 时用哪种字数口径：
+                        "mixed"（默认）汉字数 + 英文词数 × latin_weight
+                        "chars"  全部字符数（中英标点空白都算，英文文章会被高估 2~3 倍）
+                        "han"    只数汉字
+                        "latin"  只数英文词
+    latin_weight      1 个英文词折算几个汉字，默认 2.2（≈ 中文 500 字/分 ÷ 英文 230 词/分）。
+                      设成 1 就是「汉字数 + 英文词数」的直接相加。
+    word_thresholds   3 个分界值，默认 "200,450,900"：
+                        ≤200 → 1 级，≤450 → 2 级，≤900 → 3 级，>900 → 4 级
+                      格式不对会自动回退默认值。
+                      注意：这里是「每周累计」，比按天算大 3~5 倍，写多了记得调高。
+
+  周的归属规则：一周归属到它的「周一」所在的月份。所以跨月的周不会拆开，
+  一个月里的格数就是该月有几个周一（4 个或 5 个）。
+
+  为什么不用 Hugo 自带的字数：.WordCount 按空白和标点切片，中文里数出来的是噪声
+  （about.md 129 个汉字报 66，feel-your-clumsiness 163 个汉字报 17）；
+  .FuzzyWordCount 还会凑整到百位。countwords 模板函数虽然对中文按字计，
+  但会把中文标点也当词，实测「你好，世界。」返回 6，所以必须先剔除中日韩字符再用。
+
+  已知边界：本口径数的是「汉字」，日文假名（の、と）不计入任何一项；
+  代码块里的英文单词会被计入英文词数（技术文章会因此偏重）。
+*/ -}}
+
+{{- $page := index . "page" -}}
+{{- $section := default "" (index . "section") -}}
+{{- $days := int (default 365 (index . "days")) -}}
+{{- $title := default "" (index . "title") -}}
+{{- $mode := lower (default "density" (index . "mode")) -}}
+{{- $dateField := default "Date" (index . "date_field") -}}
+{{- $nounSingular := default "篇" (index . "noun_singular") -}}
+{{- $nounPlural := default "篇" (index . "noun_plural") -}}
+{{- $startLabel := default "始于" (index . "start_label") -}}
+{{- $showStart := false -}}
+{{- $showStartChip := true -}}
+{{- $showStartText := true -}}
+{{- if isset . "show_start" -}}
+  {{- $showStart = eq (lower (printf "%v" (index . "show_start"))) "true" -}}
+{{- end -}}
+{{- if isset . "show_start_chip" -}}
+  {{- $showStartChip = eq (lower (printf "%v" (index . "show_start_chip"))) "true" -}}
+{{- end -}}
+{{- if isset . "show_start_text" -}}
+  {{- $showStartText = eq (lower (printf "%v" (index . "show_start_text"))) "true" -}}
+{{- end -}}
+{{- $binaryInactiveLabel := default "无" (index . "legend_inactive_label") -}}
+{{- $binaryActiveLabel := default "有更新" (index . "legend_active_label") -}}
+{{- /* 点开格子后跳转的页面，默认 /activity/（由 content/activity.md + layouts/_default/activity.html 提供） */ -}}
+{{- $activityURL := default ("/activity/" | relURL) (index . "activity_url") -}}
+{{- $intensity := lower (printf "%v" (default "count" (index . "intensity"))) -}}
+{{- if and (ne $intensity "words") (ne $intensity "count") -}}
+  {{- $intensity = "count" -}}
+{{- end -}}
+{{- /* 字数口径：mixed = 汉字数 + 英文词数×权重（默认）；chars = 全部字符数；han = 只数汉字；latin = 只数英文词 */ -}}
+{{- $wordMetric := lower (printf "%v" (default "mixed" (index . "word_metric"))) -}}
+{{- if not (in (slice "mixed" "chars" "han" "latin") $wordMetric) -}}
+  {{- $wordMetric = "mixed" -}}
+{{- end -}}
+{{- /* 参数都是用户手写的，一律先用正则验形再转换：
+      Hugo 的 float / int 遇到 "abc" 会直接让构建失败，不是静默回退。 */ -}}
+{{- $latinWeightRaw := printf "%v" (default "2.2" (index . "latin_weight")) -}}
+{{- $latinWeight := 2.2 -}}
+{{- if findRE `^\d+(\.\d+)?$` $latinWeightRaw -}}
+  {{- $latinWeight = float $latinWeightRaw -}}
+{{- end -}}
+{{- if le $latinWeight 0 -}}
+  {{- $latinWeight = 2.2 -}}
+{{- end -}}
+{{- $t1 := 200 -}}
+{{- $t2 := 450 -}}
+{{- $t3 := 900 -}}
+{{- $thresholdsRaw := printf "%v" (default "200,450,900" (index . "word_thresholds")) -}}
+{{- $ts := split $thresholdsRaw "," -}}
+{{- if eq (len $ts) 3 -}}
+  {{- $s1 := trim (index $ts 0) " " -}}
+  {{- $s2 := trim (index $ts 1) " " -}}
+  {{- $s3 := trim (index $ts 2) " " -}}
+  {{- if and (findRE `^\d+$` $s1) (findRE `^\d+$` $s2) (findRE `^\d+$` $s3) -}}
+    {{- $a := int $s1 -}}
+    {{- $b := int $s2 -}}
+    {{- $c := int $s3 -}}
+    {{- if and (gt $a 0) (gt $b $a) (gt $c $b) -}}
+      {{- $t1 = $a -}}
+      {{- $t2 = $b -}}
+      {{- $t3 = $c -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if lt $days 1 -}}
+  {{- $days = 365 -}}
+{{- end -}}
+{{- if and (ne $mode "binary") (ne $mode "density") -}}
+  {{- $mode = "density" -}}
+{{- end -}}
+{{- if and (ne $dateField "Date") (ne $dateField "PublishDate") (ne $dateField "Lastmod") -}}
+  {{- $dateField = "Date" -}}
+{{- end -}}
+
+{{- $today := now -}}
+{{- $windowOffset := mul -1 (sub $days 1) -}}
+{{- $windowStart := $today.AddDate 0 0 $windowOffset -}}
+{{- $windowStartKey := $windowStart.Format "2006-01-02" -}}
+{{- $windowEndKey := $today.Format "2006-01-02" -}}
+{{- /* 周一为第 0 列：Weekday() 里周一是 1、周日是 0，加 6 取模后对齐 */ -}}
+{{- $startPad := mod (add $windowStart.Weekday 6) 7 -}}
+{{- $visibleCellCount := add $startPad $days -}}
+{{- $endPad := mod (sub 7 (mod $visibleCellCount 7)) 7 -}}
+{{- $cellCount := add $visibleCellCount $endPad -}}
+{{- $weekCount := div $cellCount 7 -}}
+{{- /* 窗口起点向前对齐到周一，作为第一周的第一天 */ -}}
+{{- $gridStart := $windowStart.AddDate 0 0 (mul -1 $startPad) -}}
+
+{{- /* 按「周」聚合：key 用该周周一的日期 */ -}}
+{{- $itemsByWeek := dict -}}
+{{- $wordsByWeek := dict -}}
+{{- $totalItems := 0 -}}
+{{- $totalWords := 0 -}}
+{{- $firstItemKey := "" -}}
+{{- $firstItemLabel := "" -}}
+{{- range $page.Site.RegularPages -}}
+  {{- $pageDate := .Date -}}
+  {{- if and (eq $dateField "PublishDate") (not .PublishDate.IsZero) -}}
+    {{- $pageDate = .PublishDate -}}
+  {{- else if and (eq $dateField "Lastmod") (not .Lastmod.IsZero) -}}
+    {{- $pageDate = .Lastmod -}}
+  {{- end -}}
+  {{- $isNotExpired := or .ExpiryDate.IsZero (gt .ExpiryDate.Unix $today.Unix) -}}
+  {{- $matchesSection := or (eq $section "") (eq .Section $section) -}}
+  {{- if and $matchesSection (not .Draft) $isNotExpired (le $pageDate.Unix $today.Unix) -}}
+    {{- $dayKey := $pageDate.Format "2006-01-02" -}}
+    {{- if or (eq $firstItemKey "") (lt $dayKey $firstItemKey) -}}
+      {{- $firstItemKey = $dayKey -}}
+      {{- $firstItemLabel = $pageDate.Format "2006年1月2日" -}}
+    {{- end -}}
+    {{- if and (ge $dayKey $windowStartKey) (le $dayKey $windowEndKey) -}}
+      {{- $totalItems = add $totalItems 1 -}}
+      {{- /* 算出这篇文章所在周的周一，作为聚合 key */ -}}
+      {{- $weekdayOffset := mod (add $pageDate.Weekday 6) 7 -}}
+      {{- $weekKey := ($pageDate.AddDate 0 0 (mul -1 $weekdayOffset)).Format "2006-01-02" -}}
+      {{- $itemsByWeek = merge $itemsByWeek (dict $weekKey (add (default 0 (index $itemsByWeek $weekKey)) 1)) -}}
+      {{- if eq $intensity "words" -}}
+        {{- $plain := .Content | plainify -}}
+        {{- $words := 0 -}}
+        {{- if eq $wordMetric "chars" -}}
+          {{- $words = strings.RuneCount $plain -}}
+        {{- else -}}
+          {{- $hanCount := len (findRE `[\p{Han}]` $plain) -}}
+          {{- if eq $wordMetric "han" -}}
+            {{- $words = $hanCount -}}
+          {{- else -}}
+            {{- /* 先把汉字/假名/中文标点/emoji 全部换成空格，剩下的才交给 countwords，
+                  否则它会连中文标点一起当词数（实测「你好，世界。」直接数会得到 6）。 */ -}}
+            {{- $latinCount := countwords (replaceRE `[^\p{Latin}\p{Nd}'\-\s]` " " $plain) -}}
+            {{- if eq $wordMetric "latin" -}}
+              {{- $words = $latinCount -}}
+            {{- else -}}
+              {{- $words = add $hanCount (int (mul $latinCount $latinWeight)) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $wordsByWeek = merge $wordsByWeek (dict $weekKey (add (default 0 (index $wordsByWeek $weekKey)) $words)) -}}
+        {{- $totalWords = add $totalWords $words -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $titleNoun := $nounPlural -}}
+{{- if eq $totalItems 1 -}}
+  {{- $titleNoun = $nounSingular -}}
+{{- end -}}
+{{- $heading := $title -}}
+{{- if not $heading -}}
+  {{- if eq $intensity "words" -}}
+    {{- if eq $days 365 -}}
+      {{- $heading = printf "最近一年发布 %d %s · 共 %d 字" $totalItems $titleNoun $totalWords -}}
+    {{- else -}}
+      {{- $heading = printf "最近 %d 天发布 %d %s · 共 %d 字" $days $totalItems $titleNoun $totalWords -}}
+    {{- end -}}
+  {{- else -}}
+    {{- if eq $days 365 -}}
+      {{- $heading = printf "最近一年发布 %d %s" $totalItems $titleNoun -}}
+    {{- else -}}
+      {{- $heading = printf "最近 %d 天发布 %d %s" $days $totalItems $titleNoun -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 把窗口内的每一周先摊平成一个有序列表，渲染时按月份切行 */ -}}
+{{- $weeks := slice -}}
+{{- range $weekIndex := seq 0 (sub $weekCount 1) -}}
+  {{- $weekStart := $gridStart.AddDate 0 0 (mul $weekIndex 7) -}}
+  {{- $weekEnd := $weekStart.AddDate 0 0 6 -}}
+  {{- $wsKey := $weekStart.Format "2006-01-02" -}}
+  {{- $weKey := $weekEnd.Format "2006-01-02" -}}
+  {{- /* 只要这一周和窗口有交集就画 */ -}}
+  {{- if and (le $wsKey $windowEndKey) (ge $weKey $windowStartKey) -}}
+    {{- $startLabelShort := $weekStart.Format "1月2日" -}}
+    {{- $endLabelShort := $weekEnd.Format "1月2日" -}}
+    {{- $weeks = $weeks | append (dict
+      "key" $wsKey
+      "monthKey" ($weekStart.Format "2006-01")
+      "monthLabel" (printf "%d月" $weekStart.Month)
+      "range" (printf "%s–%s" $startLabelShort $endLabelShort)
+      "items" (int (default 0 (index $itemsByWeek $wsKey)))
+      "words" (int (default 0 (index $wordsByWeek $wsKey)))
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 按月份分组：每个月一列，列内按时间顺序放该月的 4~5 个周。
+      一周归属到它的周一所在月份，所以跨月的一周不会被拆开。 */ -}}
+{{- $months := slice -}}
+{{- $currentKey := "" -}}
+{{- $currentLabel := "" -}}
+{{- $buffer := slice -}}
+{{- range $weeks -}}
+  {{- if ne .monthKey $currentKey -}}
+    {{- if ne $currentKey "" -}}
+      {{- $months = $months | append (dict "label" $currentLabel "weeks" $buffer) -}}
+    {{- end -}}
+    {{- $currentKey = .monthKey -}}
+    {{- $currentLabel = .monthLabel -}}
+    {{- $buffer = slice -}}
+  {{- end -}}
+  {{- $buffer = $buffer | append . -}}
+{{- end -}}
+{{- if ne $currentKey "" -}}
+  {{- $months = $months | append (dict "label" $currentLabel "weeks" $buffer) -}}
+{{- end -}}
+{{- $monthCount := len $months -}}
+
+<div class="hea">
+  <style>
+    /* 配色取自本站 plain 主题：--link #4f7196 / --quote-bg #f2f2f2 / --radius 4px。
+       热力图用「浅灰 → 链接蓝」的单色阶，避免 GitHub 绿在灰蓝窄栏里太跳。 */
+    .hea {
+      --hea-text: #333;
+      --hea-muted: #8a8a8a;
+      --hea-border: #e3e3e3;
+      --hea-level-empty: #ebedf0;
+      --hea-level-1: #dce6ef;
+      --hea-level-2: #a9c3d8;
+      --hea-level-3: #7096b4;
+      --hea-level-4: #4f7196;
+      --hea-gap: 3px;
+      width: 100%;
+      color: var(--hea-text);
+      font-family: inherit;
+      font-size: .9em;
+      /* 主题给 main 设了 text-align: justify，这里恢复左对齐，免得图例被拉开字距 */
+      text-align: left;
+    }
+
+    .hea * {
+      box-sizing: border-box;
+    }
+
+    /* 没有卡片外壳：只靠上下留白与正文区隔，符合主题的裸排版风格 */
+    .hea-card {
+      margin: 2em 0 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    /* 标题沿用主题里 .year-title 的样式（Times New Roman、正常字重） */
+    .hea-title {
+      margin: 0 0 1em;
+      color: inherit;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 1.35em;
+      font-weight: normal;
+      line-height: 1.15;
+      text-align: left;
+    }
+
+    /* 横向一列 = 一个月，竖向每一格 = 一个自然周（每列最多 5 周） */
+    .hea-year {
+      width: 100%;
+    }
+
+    .hea-months {
+      display: grid;
+      grid-template-columns: repeat(var(--hea-cols, 12), minmax(0, 1fr));
+      column-gap: var(--hea-gap);
+      margin-bottom: .35rem;
+    }
+
+    .hea-month-name {
+      color: var(--hea-muted);
+      font-size: .68rem;
+      line-height: 1;
+      text-align: left;
+      white-space: nowrap;
+      /* 标签可能比列宽长，让它溢出到右边的空位列（列数多时每 N 列才有一个标签） */
+      overflow: visible;
+    }
+
+    /* 先按「列」填充：每列固定 5 格，填完再换到下一个月的列 */
+    .hea-cells {
+      display: grid;
+      grid-template-columns: repeat(var(--hea-cols, 12), minmax(0, 1fr));
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+      gap: var(--hea-gap);
+    }
+
+    .hea-cell {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 0;
+      border-radius: 2px;
+      background: var(--hea-level-empty);
+    }
+
+    /* 有活动的周是可以点开的链接 */
+    .hea-week-link {
+      position: relative;
+      cursor: pointer;
+      transition: filter .12s ease, box-shadow .12s ease;
+    }
+
+    .hea-week-link:hover,
+    .hea-week-link:focus-visible {
+      /* 悬浮时提亮一档，深色的格子会明显变浅 */
+      filter: brightness(1.22) saturate(.92);
+      box-shadow: 0 0 0 2px rgba(79, 113, 150, .35);
+      outline: none;
+    }
+
+    /* 自定义气泡：圆角矩形 + 指向下方格子的尖角。
+       玻璃感 = 低不透明度 + backdrop-filter 模糊背后的格子。
+       不支持 backdrop-filter 的浏览器会退回 .82 的近实心背景，保证文字可读。 */
+    .hea-tip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 7px);
+      transform: translateX(-50%);
+      padding: .3em .55em;
+      border: 1px solid rgba(112, 150, 180, .55);
+      border-radius: 5px;
+      background: rgba(226, 238, 248, .82);
+      color: #2f5d80;
+      font-size: .72rem;
+      line-height: 1.35;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .1s ease, visibility .1s ease;
+      z-index: 20;
+      /* 外面一层投影 + 内侧一道白色高光，模拟玻璃边缘的反光 */
+      box-shadow: 0 2px 10px rgba(47, 93, 128, .10), inset 0 1px 0 rgba(255, 255, 255, .55);
+    }
+
+    /* 毛玻璃：只有支持 backdrop-filter 的浏览器才把背景压到 .52 */
+    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+      .hea-tip {
+        background: rgba(226, 238, 248, .52);
+        -webkit-backdrop-filter: blur(7px) saturate(1.45);
+        backdrop-filter: blur(7px) saturate(1.45);
+      }
+
+      .hea-tip::after {
+        border-top-color: rgba(226, 238, 248, .52);
+      }
+    }
+
+    .hea-week-link:hover .hea-tip,
+    .hea-week-link:focus-visible .hea-tip {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* 尖角：先画一层边框色的三角，再叠一层填充色的，做出「有描边的尖角」 */
+    .hea-tip::before,
+    .hea-tip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border: solid transparent;
+    }
+
+    .hea-tip::before {
+      margin-left: -6px;
+      border-width: 6px;
+      border-top-color: rgba(112, 150, 180, .55);
+    }
+
+    .hea-tip::after {
+      margin-left: -5px;
+      border-width: 5px;
+      border-top-color: rgba(226, 238, 248, .82);
+    }
+
+    .hea-cell--outside {
+      background: transparent;
+    }
+
+    .hea-cell--inactive {
+      background: var(--hea-level-empty);
+    }
+
+    .hea-cell--level-1 {
+      background: var(--hea-level-1);
+    }
+
+    .hea-cell--level-2 {
+      background: var(--hea-level-2);
+    }
+
+    .hea-cell--level-3 {
+      background: var(--hea-level-3);
+    }
+
+    .hea-cell--level-4 {
+      background: var(--hea-level-4);
+    }
+
+    .hea-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .4em 1.1em;
+      margin-top: 1em;
+      color: var(--hea-muted);
+      font-size: .85em;
+      line-height: 1.4;
+    }
+
+    .hea-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: .45em;
+    }
+
+    .hea-legend-ramp {
+      display: inline-flex;
+      align-items: center;
+      gap: .2em;
+    }
+
+    .hea-legend-item--start {
+      color: #666;
+    }
+
+    .hea-legend-swatch {
+      display: inline-block;
+      width: .9em;
+      height: .9em;
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+
+    .hea-legend-swatch--inactive {
+      background: var(--hea-level-empty);
+    }
+
+    .hea-legend-swatch--level-1 {
+      background: var(--hea-level-1);
+    }
+
+    .hea-legend-swatch--level-2 {
+      background: var(--hea-level-2);
+    }
+
+    .hea-legend-swatch--level-3 {
+      background: var(--hea-level-3);
+    }
+
+    .hea-legend-swatch--level-4 {
+      background: var(--hea-level-4);
+    }
+
+    .hea-start-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 .5em;
+      border: 1px solid var(--hea-border);
+      border-radius: var(--radius, 4px);
+      color: #666;
+      font-size: .78em;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 560px) {
+      /* 12 个「12月」挤在窄屏里，号数会被截断，缩小一级字号 */
+      .hea-month-name {
+        font-size: .55rem;
+      }
+
+      /* 窄屏下每格至少 1.15rem（约 18px），放不下就让整块横向滚动，
+         总比把 24 列压成 11px 糊成一片好。宽屏不受影响。 */
+      .hea-year {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .hea-months,
+      .hea-cells {
+        grid-template-columns: repeat(var(--hea-cols, 12), minmax(1.15rem, 1fr));
+      }
+    }
+
+    @media (max-width: 430px) {
+      .hea {
+        --hea-gap: 2px;
+        font-size: .82em;
+      }
+    }
+  </style>
+
+  <section class="hea-card" aria-label="{{ $heading }}">
+    <h2 class="hea-title">{{ $heading }}</h2>
+
+    <div class="hea-year" style="--hea-cols: {{ $monthCount }};">
+      <div class="hea-months" aria-hidden="true">
+        {{- /* 列多了（例如两年 = 26 列）每月一个标签会互相挤压，改成每 N 列显示一个，
+              保证最多显示约 13 个标签。空出来的仍占一个格子，维持和下方格子对齐。 */ -}}
+        {{- $labelSkip := 1 -}}
+        {{- if gt $monthCount 14 -}}
+          {{- $labelSkip = div (add $monthCount 12) 13 -}}
+        {{- end -}}
+        {{- range $index, $month := $months -}}
+          <span class="hea-month-name">{{ if eq (mod $index $labelSkip) 0 }}{{ $month.label }}{{ end }}</span>
+        {{- end -}}
+      </div>
+      <div class="hea-cells">
+        {{- range $months -}}
+          {{- $monthWeeks := .weeks -}}
+          {{- /* 每列固定 5 个位置：该月有几个周一就填几格，剩下的留空 translucent */ -}}
+          {{- range $slot := seq 1 5 -}}
+            {{- if le $slot (len $monthWeeks) -}}
+              {{- $week := index $monthWeeks (sub $slot 1) -}}
+              {{- $weekItems := int (index $week "items") -}}
+              {{- $weekWords := int (index $week "words") -}}
+              {{- $weekRange := index $week "range" -}}
+              {{- $weekKey := index $week "key" -}}
+              {{- $stateClass := "hea-cell--inactive" -}}
+              {{- if gt $weekItems 0 -}}
+                {{- if eq $mode "binary" -}}
+                  {{- $stateClass = "hea-cell--level-3" -}}
+                {{- else if eq $intensity "words" -}}
+                  {{- if le $weekWords $t1 -}}
+                    {{- $stateClass = "hea-cell--level-1" -}}
+                  {{- else if le $weekWords $t2 -}}
+                    {{- $stateClass = "hea-cell--level-2" -}}
+                  {{- else if le $weekWords $t3 -}}
+                    {{- $stateClass = "hea-cell--level-3" -}}
+                  {{- else -}}
+                    {{- $stateClass = "hea-cell--level-4" -}}
+                  {{- end -}}
+                {{- else if eq $weekItems 1 -}}
+                  {{- $stateClass = "hea-cell--level-1" -}}
+                {{- else if eq $weekItems 2 -}}
+                  {{- $stateClass = "hea-cell--level-2" -}}
+                {{- else if le $weekItems 4 -}}
+                  {{- $stateClass = "hea-cell--level-3" -}}
+                {{- else -}}
+                  {{- $stateClass = "hea-cell--level-4" -}}
+                {{- end -}}
+              {{- end -}}
+              {{- $cellLabel := printf "%s · 无" $weekRange -}}
+              {{- if eq $weekItems 1 -}}
+                {{- $cellLabel = printf "%s · 1 %s" $weekRange $nounSingular -}}
+              {{- else if gt $weekItems 1 -}}
+                {{- $cellLabel = printf "%s · %d %s" $weekRange $weekItems $nounPlural -}}
+              {{- end -}}
+              {{- if and (gt $weekItems 0) (eq $intensity "words") -}}
+                {{- $cellLabel = printf "%s · %d 字" $cellLabel $weekWords -}}
+              {{- end -}}
+              {{- if gt $weekItems 0 -}}
+                {{- /* 有活动的周：可以点开 /activity/ 看这一周的文章，悬浮显示气泡 */ -}}
+                <a class="hea-cell hea-week-link {{ $stateClass }}" href="{{ $activityURL }}?week={{ $weekKey }}" aria-label="{{ $cellLabel }}">
+                  <span class="hea-tip" aria-hidden="true">{{ $cellLabel }}</span>
+                </a>
+              {{- else -}}
+                <span class="hea-cell {{ $stateClass }}" role="img" aria-label="{{ $cellLabel }}"></span>
+              {{- end -}}
+            {{- else -}}
+              <span class="hea-cell hea-cell--outside" aria-hidden="true"></span>
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      </div>
+    </div>
+
+    <div class="hea-legend">
+      {{- if eq $mode "binary" -}}
+        <span class="hea-legend-item">
+          <span class="hea-legend-swatch hea-legend-swatch--inactive"></span>
+          <span>{{ $binaryInactiveLabel }}</span>
+        </span>
+        <span class="hea-legend-item">
+          <span class="hea-legend-swatch hea-legend-swatch--level-3"></span>
+          <span>{{ $binaryActiveLabel }}</span>
+        </span>
+      {{- else -}}
+        <span class="hea-legend-item">
+          <span>少</span>
+          <span class="hea-legend-ramp">
+            <span class="hea-legend-swatch hea-legend-swatch--inactive"></span>
+            <span class="hea-legend-swatch hea-legend-swatch--level-1"></span>
+            <span class="hea-legend-swatch hea-legend-swatch--level-2"></span>
+            <span class="hea-legend-swatch hea-legend-swatch--level-3"></span>
+            <span class="hea-legend-swatch hea-legend-swatch--level-4"></span>
+          </span>
+          <span>多</span>
+        </span>
+      {{- end -}}
+      {{- if and $showStart $firstItemLabel (or $showStartChip $showStartText) -}}
+        <span class="hea-legend-item hea-legend-item--start">
+          {{- if $showStartChip -}}
+            <span class="hea-start-chip">起点</span>
+          {{- end -}}
+          {{- if $showStartText -}}
+            <span>{{ $startLabel }} {{ $firstItemLabel }}</span>
+          {{- end -}}
+        </span>
+      {{- end -}}
+    </div>
+  </section>
+</div>
+

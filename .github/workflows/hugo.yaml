@@ -3,6 +3,13 @@ name: Deploy Hugo site to Pages
 on:
   push:
     branches: ["main"]
+  # 热力图的「最近 365 天」是在构建那一刻算的。只靠 push 触发的话，
+  # 你一段时间不发文章，首页那张图就会停在上次构建的日期（右下角越来越旧）。
+  # 每天定时重建一次，图就会自己往前走。
+  # 想关掉就删掉下面这两行；注意 GitHub 会在仓库连续 60 天无提交后自动停用定时任务。
+  schedule:
+    - cron: "17 2 * * *"   # 每天 02:17 UTC（北京时间 10:17）
+  workflow_dispatch:        # 也可以在 Actions 页面手动点一次重建
 
 permissions:
   contents: read

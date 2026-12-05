@@ -1,0 +1,87 @@
+{{ define "main" }}
+{{/* 这个页面只给热力图的格子用：正常渠道一定带 ?week=YYYY-MM-DD（那一周的周一）。
+     没有参数就送回时间线，所以这里不放标题、说明、筛选条——页面本身只有那一周的列表。 */}}
+
+{{- $groups := slice -}}
+{{- $currentKey := "" -}}
+{{- $currentLabel := "" -}}
+{{- $buffer := slice -}}
+{{- range (where site.RegularPages "Draft" false).ByDate.Reverse -}}
+  {{- if not .Date.IsZero -}}
+    {{- $offset := mod (add .Date.Weekday 6) 7 -}}
+    {{- $monday := .Date.AddDate 0 0 (mul -1 $offset) -}}
+    {{- $key := $monday.Format "2006-01-02" -}}
+    {{- if ne $key $currentKey -}}
+      {{- if ne $currentKey "" -}}
+        {{- $groups = $groups | append (dict "key" $currentKey "label" $currentLabel "pages" $buffer) -}}
+      {{- end -}}
+      {{- $currentKey = $key -}}
+      {{- /* 这一周是该月的第几周：周一只会落在 1/8/15/22/29 号，
+             (日-1)/7 得到 0~4，再加 1 就是从 1 开始的序号。 */ -}}
+      {{- $weekOfMonth := add (div (sub $monday.Day 1) 7) 1 -}}
+      {{- $currentLabel = printf "%s 第%d周" ($monday.Format "2006年1月") $weekOfMonth -}}
+      {{- $buffer = slice -}}
+    {{- end -}}
+    {{- $buffer = $buffer | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- if ne $currentKey "" -}}
+  {{- $groups = $groups | append (dict "key" $currentKey "label" $currentLabel "pages" $buffer) -}}
+{{- end -}}
+
+{{ range $groups }}
+  <section data-week="{{ .key }}">
+    <h2 class="year-title">{{ .label }}</h2>
+    <div class="post-list">
+      {{ range .pages }}
+        <p>
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+          <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
+        </p>
+      {{ end }}
+    </div>
+  </section>
+{{ end }}
+
+{{/* 跳转地址放在 data 属性里：直接写进 <script> 会被 html/template 转成 \/timeline\/。
+     属性里能正常拿到 href，JS 再读出来。 */}}
+<span id="activity-timeline-url" data-href="{{ "/timeline/" | relURL }}" hidden></span>
+
+<script>
+  (function () {
+    var ref = document.getElementById('activity-timeline-url');
+    var timeline = ref ? ref.getAttribute('data-href') : '/timeline/';
+    var week = '';
+    try {
+      week = new URLSearchParams(window.location.search).get('week') || '';
+    } catch (e) {}
+
+    /* 没有参数：这个地址不是给人直接访问的，回时间线 */
+    if (!week) {
+      window.location.replace(timeline);
+      return;
+    }
+
+    var sections = document.querySelectorAll('[data-week]');
+    var hit = null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].getAttribute('data-week') === week) {
+        hit = sections[i];
+      } else {
+        sections[i].hidden = true;
+      }
+    }
+
+    /* 参数对不上（比如很早以前的链接、或那周被删了）：同样回时间线 */
+    if (!hit) {
+      window.location.replace(timeline);
+      return;
+    }
+
+    var titleEl = hit.querySelector('h2');
+    if (titleEl) {
+      document.title = titleEl.textContent + ' · ' + document.title;
+    }
+  })();
+</script>
+{{ end }}

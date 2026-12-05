@@ -1,0 +1,61 @@
+{{- /*
+  来源：github.com/kalsdjf23/hugo-activity-heatmap v0.1.3（MIT，作者 Hugo Melis）
+  本地副本，默认值已中文化，并支持「按字数着色」与「横向 7 列 = 星期、竖向每行 = 一周」的转置布局。
+  正文里这样用：
+    {{< activity-heatmap >}}
+    {{< activity-heatmap mode="binary" noun_plural="则" >}}
+    {{< activity-heatmap days=182 intensity="words" show_weekdays="true" >}}
+*/ -}}
+
+{{- $section := .Get "section" | default "" -}}
+{{- /* 数字参数先验形再转换：Hugo 的 int 遇到 "abc" 会直接让构建失败 */ -}}
+{{- $days := 365 -}}
+{{- $daysRaw := printf "%v" (.Get "days" | default 365) -}}
+{{- if findRE `^\d+$` $daysRaw -}}
+  {{- $days = int $daysRaw -}}
+{{- end -}}
+{{- $weeksPerBlock := 0 -}}
+{{- $wpbRaw := printf "%v" (.Get "weeks_per_block" | default 0) -}}
+{{- if findRE `^\d+$` $wpbRaw -}}
+  {{- $weeksPerBlock = int $wpbRaw -}}
+{{- end -}}
+{{- $title := .Get "title" | default "" -}}
+{{- $mode := .Get "mode" | default "density" -}}
+{{- $dateField := .Get "date_field" | default "Date" -}}
+{{- $nounSingular := .Get "noun_singular" | default "篇" -}}
+{{- $nounPlural := .Get "noun_plural" | default "篇" -}}
+{{- $showStart := .Get "show_start" | default "false" -}}
+{{- $showStartChip := .Get "show_start_chip" | default "true" -}}
+{{- $showStartText := .Get "show_start_text" | default "true" -}}
+{{- $showWeekdays := .Get "show_weekdays" | default "false" -}}
+{{- $weekdayLabels := .Get "weekday_labels" | default "" -}}
+{{- $startLabel := .Get "start_label" | default "始于" -}}
+{{- $legendInactiveLabel := .Get "legend_inactive_label" | default "无" -}}
+{{- $legendActiveLabel := .Get "legend_active_label" | default "有更新" -}}
+{{- $intensity := .Get "intensity" | default "count" -}}
+{{- $wordMetric := .Get "word_metric" | default "mixed" -}}
+{{- $latinWeight := .Get "latin_weight" | default "2.2" -}}
+{{- $wordThresholds := .Get "word_thresholds" | default "200,450,900" -}}
+{{- partial "hugo-activity-heatmap/activity.html" (dict
+  "page" .Page
+  "section" $section
+  "days" $days
+  "weeks_per_block" $weeksPerBlock
+  "title" $title
+  "mode" $mode
+  "date_field" $dateField
+  "noun_singular" $nounSingular
+  "noun_plural" $nounPlural
+  "show_start" $showStart
+  "show_start_chip" $showStartChip
+  "show_start_text" $showStartText
+  "show_weekdays" $showWeekdays
+  "weekday_labels" $weekdayLabels
+  "start_label" $startLabel
+  "legend_inactive_label" $legendInactiveLabel
+  "legend_active_label" $legendActiveLabel
+  "intensity" $intensity
+  "word_metric" $wordMetric
+  "latin_weight" $latinWeight
+  "word_thresholds" $wordThresholds
+) -}}
