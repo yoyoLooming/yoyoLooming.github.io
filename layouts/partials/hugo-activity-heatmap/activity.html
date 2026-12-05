@@ -92,13 +92,13 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-{{- $colsPerPageRaw := printf "%v" (default 24 (index . "cols_per_page")) -}}
-{{- $colsPerPage := 24 -}}
+{{- $colsPerPageRaw := printf "%v" (default 48 (index . "cols_per_page")) -}}
+{{- $colsPerPage := 48 -}}
 {{- if findRE `^\d+$` $colsPerPageRaw -}}
   {{- $colsPerPage = int $colsPerPageRaw -}}
 {{- end -}}
-{{- if or (lt $colsPerPage 6) (gt $colsPerPage 60) -}}
-  {{- $colsPerPage = 24 -}}
+{{- if or (lt $colsPerPage 6) (gt $colsPerPage 120) -}}
+  {{- $colsPerPage = 48 -}}
 {{- end -}}
 {{- if and (ne $mode "binary") (ne $mode "density") -}}
   {{- $mode = "density" -}}
@@ -251,6 +251,7 @@
   {{- $months = $months | append (dict "key" $currentKey "label" $currentLabel "weeks" $buffer) -}}
 {{- end -}}
 {{- $perPage := $colsPerPage -}}
+{{- $step := div $perPage 2 -}}
 {{- $monthCount := len $months -}}
 {{- /* 左侧补齐：
        ① 不足一页时补到整页；
@@ -259,9 +260,9 @@
 {{- $blankCount := 0 -}}
 {{- $over := sub $monthCount $perPage -}}
 {{- if gt $over 0 -}}
-  {{- $remainder := mod $over 12 -}}
+  {{- $remainder := mod $over $step -}}
   {{- if gt $remainder 0 -}}
-    {{- $blankCount = sub 12 $remainder -}}
+    {{- $blankCount = sub $step $remainder -}}
   {{- end -}}
 {{- else -}}
   {{- $blankCount = sub $perPage $monthCount -}}
@@ -304,17 +305,19 @@
 
 <div class="hea" data-hea-cols="{{ $totalCols }}" data-hea-per="{{ $perPage }}" data-hea-max="{{ $maxOffset }}">
   <style>
-    /* 配色取自本站 plain 主题：--link #4f7196 / --quote-bg #f2f2f2 / --radius 4px */
+    /* 配色取自本站 plain 主题：--link #4f7196 / --quote-bg #f2f2f2 / --radius 4px
+       四档灰蓝按 OKLCH 亮度等距排开（0.86 / 0.755 / 0.645 / 0.535），色相统一在 246°，
+       彩度随深度递增。最浅那档特意压到 0.86，否则和空格的 0.945 只差 0.025，肉眼看不出有没有内容。 */
     .hea {
       --hea-text: #333;
       --hea-muted: #8a8a8a;
       --hea-border: #e3e3e3;
       --hea-level-empty: #ebedf0;
-      --hea-level-1: #dce6ef;
-      --hea-level-2: #a9c3d8;
-      --hea-level-3: #7096b4;
-      --hea-level-4: #4f7196;
-      --hea-gap: 3px;
+      --hea-level-1: #c0d4e6;
+      --hea-level-2: #98b3cc;
+      --hea-level-3: #7092b0;
+      --hea-level-4: #4a7194;
+      --hea-gap: 2px;
       width: 100%;
       color: var(--hea-text);
       font-family: inherit;
@@ -349,7 +352,7 @@
     }
 
     .hea-years,
-    .hea-months,
+    .hea-seasons,
     .hea-cells {
       display: grid;
       grid-template-columns: repeat({{ $totalCols }}, minmax(0, 1fr));
@@ -357,12 +360,12 @@
     }
 
     .hea-years,
-    .hea-months {
+    .hea-seasons {
       margin-bottom: .25rem;
     }
 
     .hea-year-name,
-    .hea-month-name {
+    .hea-season-name {
       color: var(--hea-muted);
       font-size: .6rem;
       line-height: 1;
@@ -395,9 +398,10 @@
 
     .hea-week-link:hover,
     .hea-week-link:focus-visible {
-      /* 悬浮时提亮一档，深色的格子会明显变浅 */
-      filter: brightness(1.22) saturate(.92);
-      box-shadow: 0 0 0 2px rgba(79, 113, 150, .35);
+      /* 悬浮时压暗半档而不是提亮：提亮会把最浅那档冲成白色，看着像空格，
+         而且提亮出来的浅蓝已经是旧色阶的调子，和现在的四档接不上。 */
+      filter: brightness(.9) saturate(1.05);
+      box-shadow: 0 0 0 2px rgba(74, 113, 148, .35);
       outline: none;
     }
 
@@ -406,23 +410,24 @@
        位置、尖角水平位置都由 JS 算好后写进内联样式 / --hea-arrow-x。 */
     .hea-tip-portal {
       /* 不做任何背景模糊，只靠低不透明度：背后的格子和文字原样透出来。
-         和白色页面混在一起会很淡，所以靠边框 + 文字阴影撑住可读性。 */
-      --hea-tip-bg: rgba(226, 238, 248, .22);
+         和白色页面混在一起会很淡，所以靠边框 + 文字阴影撑住可读性。
+         底色取 --hea-level-1 的色相，别用旧的偏蓝白，否则气泡和四档色阶两张皮。 */
+      --hea-tip-bg: rgba(192, 212, 230, .38);
       position: fixed;
       z-index: 9999;
       display: none;
       padding: .3em .55em;
-      border: 1px solid rgba(112, 150, 180, .55);
+      border: 1px solid rgba(112, 146, 176, .55);
       border-radius: 5px;
       background: var(--hea-tip-bg);
-      color: #2f5d80;
+      color: #305c81;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       font-size: .72rem;
       line-height: 1.35;
       white-space: nowrap;
       pointer-events: none;
       text-shadow: 0 0 3px rgba(255, 255, 255, .95), 0 1px 0 rgba(255, 255, 255, .8);
-      box-shadow: 0 2px 12px rgba(47, 93, 128, .06);
+      box-shadow: 0 2px 12px rgba(58, 92, 125, .07);
     }
 
     .hea-tip-portal.is-on {
@@ -443,7 +448,7 @@
     .hea-tip-portal::before {
       margin-left: -6px;
       border-width: 6px;
-      border-top-color: rgba(112, 150, 180, .55);
+      border-top-color: rgba(112, 146, 176, .55);
     }
 
     .hea-tip-portal::after {
@@ -461,7 +466,7 @@
 
     .hea-tip-portal.is-below::before {
       border-top-color: transparent;
-      border-bottom-color: rgba(112, 150, 180, .55);
+      border-bottom-color: rgba(112, 146, 176, .55);
     }
 
     .hea-tip-portal.is-below::after {
@@ -575,7 +580,7 @@
     }
 
     @media (max-width: 560px) {
-      .hea-month-name,
+      .hea-season-name,
       .hea-year-name {
         font-size: .55rem;
       }
@@ -598,9 +603,29 @@
             <span class="hea-year-name">{{ if and $month.key (eq (substr $month.key 5 2) "01") }}{{ substr $month.key 0 4 }}{{ end }}</span>
           {{- end -}}
         </div>
-        <div class="hea-months" aria-hidden="true">
+        <div class="hea-seasons" aria-hidden="true">
+          {{- $prevSeason := "" -}}
           {{- range $month := $months -}}
-            <span class="hea-month-name">{{ $month.label }}</span>
+            {{- /* 月份形如 "08"，直接 int 会被当成八进制而报错，先去掉前导零 */ -}}
+            {{- $mm := int (strings.TrimLeft "0" (substr $month.key 5 2)) -}}
+            {{- $yy := int (substr $month.key 0 4) -}}
+            {{- /* 北半球：3-5 春、6-8 夏、9-11 秋、12-2 冬。
+                  12 月和次年的 1、2 月算同一个「冬」，所以 1、2 月归到上一年。 */ -}}
+            {{- $season := "冬" -}}
+            {{- $seasonYear := $yy -}}
+            {{- if and (ge $mm 3) (le $mm 5) -}}
+              {{- $season = "春" -}}
+            {{- else if and (ge $mm 6) (le $mm 8) -}}
+              {{- $season = "夏" -}}
+            {{- else if and (ge $mm 9) (le $mm 11) -}}
+              {{- $season = "秋" -}}
+            {{- end -}}
+            {{- if le $mm 2 -}}
+              {{- $seasonYear = sub $yy 1 -}}
+            {{- end -}}
+            {{- $seasonKey := printf "%d-%s" $seasonYear $season -}}
+            <span class="hea-season-name">{{ if ne $seasonKey $prevSeason }}{{ $season }}{{ end }}</span>
+            {{- $prevSeason = $seasonKey -}}
           {{- end -}}
         </div>
         <div class="hea-cells">
@@ -716,7 +741,7 @@
     root.dataset.heaInit = '1';
 
     var total = parseInt(root.dataset.heaCols, 10) || 0;
-    var per = parseInt(root.dataset.heaPer, 10) || 24;
+    var per = parseInt(root.dataset.heaPer, 10) || 48;
     var max = parseInt(root.dataset.heaMax, 10) || 0;
     if (max <= 0) return;
 
@@ -724,7 +749,8 @@
     var prev = root.querySelector('[data-hea-dir="-1"]');
     var next = root.querySelector('[data-hea-dir="1"]');
     var info = root.querySelector('.hea-page-info');
-    var step = 12;
+    /* 每次翻半页，与 Hugo 那边补齐列数的步长保持一致 */
+    var step = Math.floor(per / 2) || 12;
     var offset = max;
 
     function apply() {
