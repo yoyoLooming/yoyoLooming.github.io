@@ -21,12 +21,14 @@
   /* 点格子会跳到下面列表里对应那一周；给个平滑滚动，别硬跳 */
   html { scroll-behavior: smooth; }
 
-  /* 定位提示：被 :target 命中的那一周，条目下方画一道蓝线。
+  /* 定位提示：跳过去的那一周，条目下方画一道蓝线。
      先 scaleX 0→1（origin 在左）从左往右长出来；长满那一刻把 origin 换成右，
-     再 1→0 —— 右端固定、左端向右退，看着就是「从左边开始擦掉、擦到右边」。 */
+     再 1→0 —— 右端固定、左端向右退，看着就是「从左边开始擦掉、擦到右边」。
+     动画挂在 .is-flash 上而不是 :target 上：连点同一个格子时 hash 不变、
+     :target 也就不会重新命中，动画没法重播；换成 class 就能先摘掉、强制重排、再挂回去。 */
   .post-list p { position: relative; }
 
-  .post-list p:target::after {
+  .post-list p.is-flash::after {
     content: "";
     position: absolute;
     left: 0;
@@ -123,6 +125,43 @@
     if (!btn) return;
     btn.addEventListener('click', function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+
+  /* 点格子 → 滚到本周那一条 + 重播一次扫线。
+     动画靠加/摘 .is-flash 控制：先摘掉、强制重排、再挂回，动画才会从头开始；
+     地址栏用 replaceState 更新成可分享的 #w…，但不往浏览历史里塞重复记录。 */
+  (function () {
+    var FLASH = 'is-flash';
+
+    function flash(el) {
+      /* 同一时间只留一条线：先把别处的摘掉，再重置目标自己的动画 */
+      document.querySelectorAll('.post-list p.' + FLASH).forEach(function (p) {
+        p.classList.remove(FLASH);
+      });
+      void el.offsetWidth;   // 读一次布局，把「摘掉」这一步落实，动画才能重启动
+      el.classList.add(FLASH);
+    }
+
+    /* 直接把带 #w… 的链接打开（刷新、分享出去）时，也给一次提示 */
+    if (location.hash.length > 1) {
+      var initial = document.getElementById(location.hash.slice(1));
+      if (initial) requestAnimationFrame(function () { flash(initial); });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest && e.target.closest('.hea-week-link');
+      if (!link) return;
+      var href = link.getAttribute('href') || '';
+      if (href.charAt(0) !== '#') return;
+      var target = document.getElementById(href.slice(1));
+      if (!target) return;
+
+      e.preventDefault();
+      history.replaceState(null, '', href);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      flash(target);
     });
   })();
 </script>
