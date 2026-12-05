@@ -2,6 +2,20 @@
 <h1>{{ .Title }}</h1>
 {{ with .Content }}{{ . }}{{ end }}
 
+{{/* 活跃度热力图（layouts/partials/hugo-activity-heatmap/activity.html），从首页搬过来的，参数原样。
+     布局：横向一列 = 一个月，竖向每一格 = 一整个自然周（每列最多 5 格），月份标在顶部。
+     统计口径：全站所有非草稿、非过期、日期不晚于今天的页面（本站文章平铺在 content/ 根下，没有 section 可过滤）。
+     着色口径：intensity="words" —— 颜色深浅看「该周累计的汉字数 + 英文词数×2.2」，不是篇数。
+       分档默认 200 / 450 / 900：≤200 淡、≤450 中、≤900 深、>900 最深。
+       想改档位加 "word_thresholds" "500,1200,2500"；想纯计数相加就加 "latin_weight" 1；
+       想回到按篇数着色就删掉 intensity 这行。
+     故意不开 show_start：archives/timeline/gallery/random 这几页没有 date，零值日期会让「始于」显示成 0001 年。 */}}
+{{ partial "hugo-activity-heatmap/activity.html" (dict
+  "page" .
+  "intensity" "words"
+  "days" 730
+) }}
+
 {{/* GroupByDate 按年份分组：每组有 .Key（年份字符串）和 .Pages（该年的文章） */}}
 {{ range site.RegularPages.GroupByDate "2006" }}
   <h2 class="year-title">{{ .Key }}</h2>
