@@ -10,16 +10,46 @@
        想改档位加 "word_thresholds" "500,1200,2500"；想纯计数相加就加 "latin_weight" 1；
        想回到按篇数着色就删掉 intensity 这行。
      故意不开 show_start：archives/timeline/gallery/random 这几页没有 date，零值日期会让「始于」显示成 0001 年。 */}}
-{{ partial "hugo-activity-heatmap/activity.html" (dict
-  "page" .
-  "intensity" "words"
-  "days" 730
-  "link_mode" "anchor"
-) }}
+{{/* 热力图右侧留一条窄带放方向箭头：往上 = 更新的周。
+     箭头在阅读栏宽度之内，格子因此各窄一点点（48 列，缩掉约 20px，肉眼几乎看不出来）。 */}}
+<div class="heat-row">
+  {{ partial "hugo-activity-heatmap/activity.html" (dict
+    "page" .
+    "intensity" "words"
+    "days" 730
+    "link_mode" "anchor"
+  ) }}
+  <span class="heat-axis" aria-hidden="true">&#8593;</span>
+</div>
 
 <style>
   /* 点格子会跳到下面列表里对应那一周；给个平滑滚动，别硬跳 */
   html { scroll-behavior: smooth; }
+
+  /* 热力图 + 右侧方向箭头。箭头用 flex 占位，所以仍在阅读栏内、也在格子区之外。
+     纵向对齐靠 align-self: center 再补一点 margin：.hea 底部还有图例/翻页一行，
+     不补的话箭头会落在格子区的偏下方。 */
+  .heat-row {
+    display: flex;
+    align-items: stretch;
+    gap: .35rem;
+  }
+
+  .heat-row .hea {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .heat-axis {
+    flex: none;
+    align-self: center;
+    margin-bottom: 1.6rem;
+    color: var(--link, #4f7196);
+    font-size: .8rem;
+    line-height: 1;
+    opacity: .45;
+    user-select: none;
+  }
 
   /* 定位提示：跳过去的那一周，条目下方画一道蓝线。
      先 scaleX 0→1（origin 在左）从左往右长出来；长满那一刻把 origin 换成右，
