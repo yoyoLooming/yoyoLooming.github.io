@@ -49,6 +49,16 @@ showReadingTime = true
     crossorigin="anonymous"
 
 
+# 图片墙缩略图：让 static/images 同时作为 assets 资源被模板读到（Hugo 的图片处理
+# 只认 assets/ 和 page bundle）。这是一条追加的 mount，不覆盖默认目录。
+# 原图仍按 static 原样发布到 /images/…，所以 AnkiWeb 等站外外链不受影响；
+# 缩略图只在图图页引用，由 Hugo 构建时生成、带内容哈希，dev server 与 CI 结果一致。
+[module]
+  [[module.mounts]]
+    source = 'static/images'
+    target = 'assets/images'
+
+
 [[menu.main]]
 url = "/timeline/"
 name = "时间线"
