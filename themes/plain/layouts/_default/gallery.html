@@ -22,16 +22,20 @@
       {{ $t := .page.Title }}
       {{ $short := cond (gt (strings.RuneCount $t) 8) (printf "%s…" (substr $t 0 8)) $t }}
 
-      {{/* 缩略图：原图在 static/images/ 下，经 config.toml 的 mount 也能作为 assets 资源读到。
-           只处理位图（SVG 不可缩放），生成 400×400 正方形 webp——卡片本身是 1:1 裁切，
-           400 够覆盖 2x 屏，体积通常只有原图的一小部分。
-           路径不在 assets 里、或处理失败，就回退原图，绝不让图片墙因为一张图变空白。 */}}
+      {{/* 缩略图：直接从 static/ 读原图字节，生成 400×400 webp（卡片是 1:1 裁切，
+           400 够覆盖 2x 屏）。不用 resources.Get——它只认 assets/，而把 static 挂进
+           assets 的 module mount 会顶掉 assets 的默认挂载，favicon 之类的图标就全没了。
+           只处理位图（SVG 不可缩放）；读不到或处理失败就回退原图，绝不让图片墙空白。 */}}
       {{ $thumb := .src }}
       {{ $ext := strings.ToLower (path.Ext .src) }}
       {{ if in (slice ".png" ".jpg" ".jpeg" ".webp" ".gif") $ext }}
-        {{ with resources.Get (strings.TrimPrefix "/" .src) }}
-          {{ with .Fill "400x400 webp q82" }}
-            {{ $thumb = .RelPermalink }}
+        {{ $rel := strings.TrimPrefix "/" .src }}
+        {{ $file := printf "static/%s" $rel }}
+        {{ if os.FileExists $file }}
+          {{ with resources.FromString (printf "thumbs/%s" $rel) (os.ReadFile $file) }}
+            {{ with .Fill "400x400 webp q82" }}
+              {{ $thumb = .RelPermalink }}
+            {{ end }}
           {{ end }}
         {{ end }}
       {{ end }}
