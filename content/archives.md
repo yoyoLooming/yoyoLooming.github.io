@@ -7,6 +7,26 @@ url = '/archives/'
   list = 'never'   # 归档页自己不进首页/帖子列表
 +++
 
+## 杂谈
+
+> 谈杂
+
+[记录自己](/record-yourself/)
+
+[感受你的笨拙](/feel-your-clumsiness/)
+
+[人际关系 と 电波 と 注意力](/social-frequency-attention)
+
+[为什么要写博客](/why-blog/)
+
+## 教程
+
+> How to..
+
+## 读书笔记
+
+> 正在施工中...
+
 ## 好玩的作品
 
 > 我会创作一点好玩的东西
@@ -22,19 +42,6 @@ url = '/archives/'
 
 [头像-父与子](/avaters-i-love/) 
 
-## 杂谈
-
-> 谈杂
-
-[记录自己](/record-yourself/)
-
-[感受你的笨拙](/feel-your-clumsiness/)
-
-[人际关系 と 电波 と 注意力](/social-frequency-attention)
-
-## 读书笔记
-
-> 正在施工中...
 
 ## 其他
 

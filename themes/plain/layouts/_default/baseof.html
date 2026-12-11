@@ -275,6 +275,16 @@
     /* 页脚「分享文章」直接复用正文的 .copy-btn / .copy-tip（虚线底 + 悬停浮出「📋 点击复制」），
        所以这里不需要额外的样式，行为也由页面末尾那段复制脚本统一处理。 */
 
+    /* 页脚「分享文章」左边的小箭头（static/images/share-arrow.png，已去掉原图的浅灰底）。
+       和文字同一行，用负的 vertical-align 把图标往下压一点，视觉上对齐字的中线；
+       只作用于页脚这个按钮，正文里的 .copy-btn 不受影响。 */
+    .share-icon {
+      width: .95em;
+      height: .95em;
+      margin-right: .3em;
+      vertical-align: -.12em;
+    }
+
     /* 菜单：整体靠右排列，最后一项贴齐阅读栏右边缘；项与项之间用 gap 控制间距
        （颜色和下划线走上面的统一规则）。窄屏换行时也是每行右对齐。 */
     nav {
@@ -449,7 +459,7 @@
       写了 [build] list = 'never'，因此不在这个集合里，页脚就只有 © 一行；
       「关于我」没有那样标记、也确实会出现在首页文章列表里，所以照旧算文章。 */}}
   {{ if in site.RegularPages . }}
-  <p><button class="copy-btn" type="button" data-copy="[《{{ .Title }}》来自 {{ site.Title }}]({{ .Permalink }})" data-tip="点击复制" data-copied="复制成功" aria-label="复制本文链接">分享文章<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button></p>
+  <p><button class="copy-btn" type="button" data-copy="[《{{ .Title }}》来自 {{ site.Title }}]({{ .Permalink }})" data-tip="点击复制" data-copied="复制成功" aria-label="复制本文链接"><img class="share-icon" src="{{ "/images/share-arrow.png" | relURL }}" alt="" aria-hidden="true">分享文章<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button></p>
   {{ end }}
   {{ with site.Copyright }}<p>&copy; {{ . }}</p>{{ end }}
 </footer>
