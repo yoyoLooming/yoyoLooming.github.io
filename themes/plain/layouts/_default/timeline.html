@@ -96,7 +96,7 @@
 {{/* GroupByDate 按年份分组：每组有 .Key（年份字符串）和 .Pages（该年的文章） */}}
 {{- $seenWeeks := dict -}}
 {{ range site.RegularPages.GroupByDate "2006" }}
-  <h2 class="year-title">{{ .Key }}</h2>
+  <h2 class="year-title">{{ partial "cn-year.html" .Key }}年</h2>
   <div class="post-list">
     {{ range .Pages }}
       {{- /* 热力图的格子按「周一日期」命名锚点，这里给每周第一篇文章挂上 id="w<周一>"。
@@ -109,7 +109,7 @@
         {{- $seenWeeks = merge $seenWeeks (dict $weekKey true) -}}
       {{- end -}}
       <p{{ with $anchor }} id="{{ . }}"{{ end }}>
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date-display.html" .Date }}</time>
         <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
       </p>
     {{ end }}

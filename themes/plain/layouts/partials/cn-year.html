@@ -1,0 +1,10 @@
+{{- /* 把四位年份转成汉字数字：2026 → 二〇二六。
+      时间线的年份分组标题用它，好和列表里的「二〇二六年 …」保持一致。
+      传入的是 GroupByDate "2006" 得到的 .Key（字符串）。 */ -}}
+{{- $s := printf "%v" . -}}
+{{- $digits := slice "〇" "一" "二" "三" "四" "五" "六" "七" "八" "九" -}}
+{{- $out := "" -}}
+{{- range seq (len $s) -}}
+  {{- $out = print $out (index $digits (int (substr $s (sub . 1) 1))) -}}
+{{- end -}}
+{{- return $out -}}

@@ -14,6 +14,20 @@ copyright = "2026 yoyo_looming"   # 页脚 © 后面的文字（想加协议说�
 
 
 [params]
+# 页面上的日期样式（themes/plain/layouts/partials/date-display.html）
+#   "chinese" → 全汉字：二〇二六年 十二月 十一日
+#   "mixed"   → 汉字年 + 数字月日：二〇二六年 12月 11日    ← 当前
+#   "numeric" → 纯数字，格式由下面的 date_format 决定
+# 机器可读的 <time datetime="…"> 固定是 ISO 格式，不受这两项影响。
+date_style = "mixed"
+
+# 仅 date_style = "numeric" 时生效（Go 的时间布局写法）：
+#   汉字：  "2006年1月2日"
+#   点分：  "2006.1.2"  /  "2006.01.02"
+#   斜杠：  "2006/1/2"
+#   短横：  "2006-01-02"
+# 换格式后如果日期列和标题的间距看着不对，调 baseof.html 里的 --date-col。
+date_format = "2006年1月2日"
 subtitle = "我想你"
 imageMaxHeight = "60vh"   # 正文图片的最大高度（60vh = 屏幕高度的 60%）；宽度始终不超过阅读栏
 enableGiscus = false

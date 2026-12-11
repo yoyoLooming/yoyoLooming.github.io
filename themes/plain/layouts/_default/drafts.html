@@ -11,7 +11,7 @@
   <div class="post-list">
     {{ range .ByDate.Reverse }}
       <p>
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date-display.html" .Date }}</time>
         <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
       </p>
     {{ end }}

@@ -17,6 +17,7 @@
       --quote-bg: #f2f2f2;      /* 引用块底色 */
       --radius: 4px;            /* 圆角 */
       --link: #4f7196;          /* 全站链接色：偏灰的蓝，白底对比度约 5:1 */
+      --date-col: 13.2em;       /* 列表里日期列的宽度（主页/时间线/草稿箱）。换日期格式后看着太宽或太窄就改这里 */
     }
 
     /* 全站链接统一：同一个颜色、不画下划线，悬停/键盘聚焦时才出现下划线 */
@@ -307,6 +308,12 @@
       margin: 0 0 1.4em;
       text-align: right;
     }
+    /* 日期里的数字用等宽字形（1 和 8 同宽），单行看着更稳 */
+    .post-date time {
+      font-variant-numeric: tabular-nums;
+      -webkit-font-feature-settings: "tnum" 1;
+      font-feature-settings: "tnum" 1;
+    }
 
     /* 时间线里的年份小标题 */
     .year-title {
@@ -316,9 +323,49 @@
       margin: 2em 0 .6em;
     }
 
-    /* 文章列表：一行「YYYY-MM-DD 标题」，和正文同字号 */
-    .post-list p { margin: 0 0 .45em; }
-    .post-list time { margin-right: .6em; }
+    /* 文章列表：两栏「日期 | 标题」。
+       日期列固定宽度（--date-col），标题从同一条竖线开始，不会因为
+       「三日」和「三十一日」宽窄不同而左右跳；标题过长换行时，第二行也留在
+       标题那一栏里。用 grid 而不是 flex：minmax(0, 1fr) 明确允许标题栏收缩，
+       长标题一定在栏内换行，不会把整页撑出横向滚动条。 */
+    .post-list p {
+      display: grid;
+      grid-template-columns: var(--date-col) minmax(0, 1fr);
+      column-gap: .6em;
+      align-items: baseline;   /* 日期和标题按文字基线对齐，不是按框顶 */
+      margin: 0 0 .45em;
+    }
+    .post-list time {
+      min-width: 0;
+      /* 数字等宽：月/日里的 1 和 8 占同样宽，两行日期不会因为字形宽窄而错位。
+         tnum 是老写法/兜底，现代浏览器认 tabular-nums。 */
+      font-variant-numeric: tabular-nums;
+      -webkit-font-feature-settings: "tnum" 1;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* 日期列的宽度跟着样式走：数字月日比全汉字窄，留白少一点 */
+    .date-style-chinese { --date-col: 13.2em; }
+    .date-style-mixed { --date-col: 10.2em; }
+
+    /* 数字月日补了前导 0（02月 03日），每行宽度恒定，
+       日期列就直接贴合内容宽度，不用再按最大行留固定值。 */
+    .date-style-mixed .post-list p {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    /* 窄屏放不下一行「长日期 + 标题」：日期单独占一行（小一号、压淡），
+       标题回到整栏宽度。否则汉字日期会把标题挤成一个字一行。 */
+    @media (max-width: 34em) {
+      .post-list p {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: .05em;
+      }
+      .post-list time {
+        font-size: .9em;
+        color: #666;
+      }
+    }
 
     /* 首页列表末尾的「>> 阅读更多」：比正文小一点，靠右收尾 */
     .more-link {
@@ -426,7 +473,7 @@
     .copy-btn.copied .copy-tip { background: #3a7d44; }
   </style>
 </head>
-<body>
+<body class="date-style-{{ site.Params.date_style | default "chinese" }}">
 
 <div class="page">
 <div class="column">
@@ -459,7 +506,7 @@
       写了 [build] list = 'never'，因此不在这个集合里，页脚就只有 © 一行；
       「关于我」没有那样标记、也确实会出现在首页文章列表里，所以照旧算文章。 */}}
   {{ if in site.RegularPages . }}
-  <p><button class="copy-btn" type="button" data-copy="[《{{ .Title }}》来自 {{ site.Title }}]({{ .Permalink }})" data-tip="点击复制" data-copied="复制成功" aria-label="复制本文链接"><img class="share-icon" src="{{ "/images/share-arrow.png" | relURL }}" alt="" aria-hidden="true">分享文章<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button></p>
+  <p><button class="copy-btn" type="button" data-copy="[《{{ .Title }}》来自 {{ site.Title }}]({{ .Permalink }} )" data-tip="点击复制" data-copied="复制成功" aria-label="复制本文链接"><img class="share-icon" src="{{ "/images/share-arrow.png" | relURL }}" alt="" aria-hidden="true">分享文章<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button></p>
   {{ end }}
   {{ with site.Copyright }}<p>&copy; {{ . }}</p>{{ end }}
 </footer>
@@ -586,7 +633,9 @@
 </script>
 
 {{/* 页脚「分享文章」不再单独写脚本：它就是上面那段 .copy-btn 的一个实例，
-     data-copy 里放的是「[《标题》来自 站名](绝对链接)」，
+     data-copy 里放的是「[《标题》来自 站名](绝对链接 )」——注意右括号前有一个空格。
+     微信/QQ 这类聊天窗口自动识别网址时会一直吃到 ) 上，点开就成了 …/why-blog/)，
+     空格让识别在网址末尾停住，括号留在链接外面。
      悬停浮出「📋 点击复制」、点击变绿说「复制成功」，全站同一套。 */}}
 
 {{/* 本地开发服务器才有的归档自检悬浮通知；生产构建不输出任何东西 */}}

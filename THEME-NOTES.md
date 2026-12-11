@@ -206,6 +206,8 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 | 首页显示几条 | `index.html` 里的 `first 5` |
 | 阅读栏宽度 | `baseof.html` 的 `.column { max-width: 40em }` |
 | 文章页日期靠哪边 | `baseof.html` 的 `.post-date { text-align: right }`（改 `left` 回左边） |
+| 日期显示的格式 | `config.toml` 的 `params.date_style`：`chinese`（全汉字，二〇二六年 十二月 十一日）/ `mixed`（二〇二六年 12月 11日）/ `numeric`（走 `params.date_format`，如 `2006.1.2`）；机器可读的 `datetime` 属性固定是 ISO，不受影响 |
+| 列表里日期列的宽度 | `baseof.html` 里 `.date-style-chinese` 的 `--date-col`（固定宽，标题才对得齐）；`mixed` 因为月日补了前导 0、每行等宽，直接用 `max-content` 贴合内容 |
 | 副标题字号 / 位置 | `baseof.html` 的 `.site-subtitle { font-size / right / bottom }` |
 | 爱心数量 / 出场间隔 | `baseof.html` 末尾 `<script>` 里的 `MAX_PER_CLICK` / `STAGGER` |
 | 爱心抛物线（高度、角度、时长） | `baseof.html` 的 `@keyframes heart-arc` 与 `spawn()` 里的 `--peak` / `--dx` / `--dur` |
