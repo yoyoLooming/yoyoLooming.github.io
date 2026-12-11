@@ -68,6 +68,49 @@
     /* 正文：两端对齐（中文排版常用），最后一行仍自然收齐 */
     main { text-align: justify; }
 
+    /* 脚注（markdown 里的 [^1] 写法，Hugo 的 goldmark 默认就开着）。
+       正文里的上标：原生 <sup> 用的是 super 对齐，偏矮、还容易把行高撑开一截，
+       这里改成 baseline + 手抬 .5em，字号收到 .8em（正文里写不了裸 <sup>，
+       raw HTML 会被过滤，所以这条只会作用在脚注标记上）。 */
+    main sup {
+      font-size: .8em;
+      line-height: 0;
+      vertical-align: baseline;
+      position: relative;
+      top: -.5em;
+      margin: 0 .22em;   /* 数字左右各让出一点，不然会贴着前后文字 */
+    }
+
+    /* 文末脚注区：整体字号收小一档、颜色略淡；
+       原生那条 <hr> 换成和主题一致的淡灰细线；编号借用链接色，不和正文抢。 */
+    .footnotes {
+      margin-top: 2.4em;
+      font-size: .88em;
+      color: #555;
+    }
+    .footnotes hr {
+      margin: 0 0 .9em;
+      border: 0;
+      border-top: 1px solid #e3e3e3;
+    }
+    .footnotes ol {
+      margin: 0;
+      padding-left: 1.3em;
+    }
+    .footnotes li { margin-bottom: .4em; }
+    .footnotes li:last-child { margin-bottom: 0; }
+    .footnotes li::marker { color: var(--link); }
+    .footnotes p { margin: 0; }
+
+    /* ↩ 返回标记：平时压淡，鼠标移上去才实起来；不画下划线（它不是文字链接） */
+    .footnote-backref {
+      margin-left: .1em;
+      text-decoration: none;
+      opacity: .5;
+      transition: opacity .12s ease;
+    }
+    .footnote-backref:hover { opacity: 1; text-decoration: none; }
+
     /* 正文图片：默认居中，宽度不超过阅读栏，高度不超过 params.imageMaxHeight（默认 60vh） */
     main img {
       display: block;
@@ -229,6 +272,9 @@
     header { margin-bottom: 3em; }
     footer { margin-top: 4em; }
 
+    /* 页脚「分享文章」直接复用正文的 .copy-btn / .copy-tip（虚线底 + 悬停浮出「📋 点击复制」），
+       所以这里不需要额外的样式，行为也由页面末尾那段复制脚本统一处理。 */
+
     /* 菜单：整体靠右排列，最后一项贴齐阅读栏右边缘；项与项之间用 gap 控制间距
        （颜色和下划线走上面的统一规则）。窄屏换行时也是每行右对齐。 */
     nav {
@@ -323,7 +369,9 @@
       font-size: 1.05em;
     }
 
-    /* 点击复制按钮（shortcodes/copy.html）：长得像正文里的链接，虚线底提示可点 */
+    /* 点击复制按钮（shortcodes/copy.html）：长得像正文里的链接，虚线底提示可点。
+       复制成功后只把颜色转绿，虚线保留（虚线颜色跟着 currentColor 一起变绿），
+       这样按钮「还在那儿、还能再点」，不会因为底边消失而看着像塌下去一截。 */
     .copy-btn {
       position: relative;
       font: inherit;
@@ -334,7 +382,7 @@
       padding: 0;
       cursor: pointer;
     }
-    .copy-btn.copied { color: #3a7d44; border-bottom-color: transparent; }
+    .copy-btn.copied { color: #3a7d44; }
     .copy-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
     /* 悬停 / 聚焦 / 刚点过时，在文字正上方立刻浮出的小提示（图标 + 文字） */
@@ -396,6 +444,13 @@
 </main>
 
 <footer>
+  {{/* 分享按钮只在「文章」页出现：判据是这一页有没有被收进 site.RegularPages。
+      站内功能页（时间线 / 档案馆 / 图图 / 抽签 / 卷卷 / 草稿箱）都在 front matter 里
+      写了 [build] list = 'never'，因此不在这个集合里，页脚就只有 © 一行；
+      「关于我」没有那样标记、也确实会出现在首页文章列表里，所以照旧算文章。 */}}
+  {{ if in site.RegularPages . }}
+  <p><button class="copy-btn" type="button" data-copy="[《{{ .Title }}》来自 {{ site.Title }}]({{ .Permalink }})" data-tip="点击复制" data-copied="复制成功" aria-label="复制本文链接">分享文章<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button></p>
+  {{ end }}
   {{ with site.Copyright }}<p>&copy; {{ . }}</p>{{ end }}
 </footer>
 
@@ -519,6 +574,10 @@
     });
   })();
 </script>
+
+{{/* 页脚「分享文章」不再单独写脚本：它就是上面那段 .copy-btn 的一个实例，
+     data-copy 里放的是「[《标题》来自 站名](绝对链接)」，
+     悬停浮出「📋 点击复制」、点击变绿说「复制成功」，全站同一套。 */}}
 
 {{/* 本地开发服务器才有的归档自检悬浮通知；生产构建不输出任何东西 */}}
 {{ partial "dev-archive-check.html" . }}

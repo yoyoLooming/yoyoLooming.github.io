@@ -9,11 +9,12 @@
     · 鼠标悬停 / 键盘聚焦 → 文字正上方立刻浮出「📋 点击复制」小提示
     · 点击 → 提示文字变成「复制成功」（原文文字不动），1.2 秒后复原
   样式与行为见 baseof.html 里的 .copy-btn / .copy-tip 和末尾那段脚本。
+  提示里的小图标用 📋 这个 emoji 本身（以前是 SVG 描边剪贴板，换 emoji 后各处一致）。
 */}}
 {{- $text := .Get 0 | default (.Get "copy") -}}
 {{- $label := .Get 1 | default $text -}}
 {{- if not $text -}}
   {{- errorf "shortcode copy 缺少要复制的内容（%s）" .Page.File.Path -}}
 {{- else -}}
-  <button class="copy-btn" type="button" data-copy="{{ $text }}" data-tip="点击复制" data-copied="复制成功" aria-label="复制 {{ $text }}">{{ $label }}<span class="copy-tip" aria-hidden="true"><svg class="copy-tip-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.6V2.7a.7.7 0 0 1 .7-.7h2.6a.7.7 0 0 1 .7.7v.9"/><rect x="4.6" y="3.6" width="6.8" height="10.1" rx="1.3"/></svg><span class="copy-tip-text">点击复制</span></span></button>
+  <button class="copy-btn" type="button" data-copy="{{ $text }}" data-tip="点击复制" data-copied="复制成功" aria-label="复制 {{ $text }}">{{ $label }}<span class="copy-tip" aria-hidden="true"><span class="copy-tip-icon">📋</span><span class="copy-tip-text">点击复制</span></span></button>
 {{- end -}}

@@ -1,0 +1,41 @@
+{{ define "main" }}
+<h1>{{ .Title }}</h1>
+{{ with .Content }}<div class="roll-content">{{ . }}</div>{{ end }}
+
+<style>
+  /* 友链正文：就是普通的 markdown 列表，这里只负责把它排得好看一点。
+     写法见 content/roll.md 里的注释模板。 */
+
+  /* 分组小标题（markdown 的 ## 标题）：和时间线的年份标题同一套字 */
+  .roll-content h2 {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 1.35em;
+    font-weight: normal;
+    margin: 2em 0 .5em;
+  }
+
+  .roll-content ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 一条友链 = 一个 <li>：整行可悬停，名称是链接、后面的说明文字自动变灰 */
+  .roll-content li {
+    margin: 0 -.6em;
+    padding: .6em .6em;
+    border-radius: var(--radius);
+    color: #666;
+    text-align: left;
+    line-height: 1.55;
+    transition: background .15s ease;
+  }
+
+  .roll-content li:hover { background: var(--quote-bg); }
+
+  /* 条目之间一条极淡的分隔线，不做卡片阴影 */
+  .roll-content li + li { border-top: 1px solid rgba(0, 0, 0, .07); }
+
+  .roll-content li a { color: var(--link); }
+</style>
+{{ end }}

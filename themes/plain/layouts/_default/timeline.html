@@ -10,97 +10,16 @@
        想改档位加 "word_thresholds" "500,1200,2500"；想纯计数相加就加 "latin_weight" 1；
        想回到按篇数着色就删掉 intensity 这行。
      故意不开 show_start：archives/timeline/gallery/random 这几页没有 date，零值日期会让「始于」显示成 0001 年。 */}}
-{{/* 热力图右侧留一条窄带放方向箭头：往上 = 更新的周。
-     箭头在阅读栏宽度之内，格子因此各窄一点点（48 列，缩掉约 20px，肉眼几乎看不出来）。 */}}
-<div class="heat-row">
-  {{ partial "hugo-activity-heatmap/activity.html" (dict
-    "page" .
-    "intensity" "words"
-    "days" 730
-    "link_mode" "anchor"
-  ) }}
-  <span class="heat-axis" role="img" aria-label="越往上越新" tabindex="0"><span class="heat-axis-mark">&#8593;</span><span class="heat-axis-tip" aria-hidden="true">越往上越新</span></span>
-</div>
+{{ partial "hugo-activity-heatmap/activity.html" (dict
+  "page" .
+  "intensity" "words"
+  "days" 730
+  "link_mode" "anchor"
+) }}
 
 <style>
   /* 点格子会跳到下面列表里对应那一周；给个平滑滚动，别硬跳 */
   html { scroll-behavior: smooth; }
-
-  /* 热力图 + 右侧方向箭头。箭头用 flex 占位，所以仍在阅读栏内、也在格子区之外。
-     纵向对齐靠 align-self: center 再补一点 margin：.hea 底部还有图例/翻页一行，
-     不补的话箭头会落在格子区的偏下方。 */
-  .heat-row {
-    display: flex;
-    align-items: stretch;
-    gap: .35rem;
-  }
-
-  .heat-row .hea {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .heat-axis {
-    position: relative;
-    flex: none;
-    align-self: center;
-    margin-bottom: 1.6rem;
-    color: var(--link, #4f7196);
-    font-size: .8rem;
-    line-height: 1;
-    user-select: none;
-    cursor: help;
-    outline: none;
-  }
-
-  /* 透明度放在箭头字符上，不放在外层：外层带 opacity 的话，
-     里面的提示气泡会跟着一起变淡。 */
-  .heat-axis-mark {
-    display: block;
-    opacity: .45;
-    transition: opacity .15s ease;
-  }
-
-  .heat-axis:hover .heat-axis-mark,
-  .heat-axis:focus-visible .heat-axis-mark {
-    opacity: .8;
-  }
-
-  /* 悬停 / 键盘聚焦时浮出的小提示，往右展开，落在阅读栏外的留白里，不盖住格子。
-     配色和热力图格子上的气泡保持一致，免得两套蓝。 */
-  .heat-axis-tip {
-    position: absolute;
-    top: 50%;
-    left: calc(100% + 6px);
-    transform: translateY(-50%);
-    padding: .18em .5em;
-    border: 1px solid rgba(112, 146, 176, .55);
-    border-radius: 4px;
-    background: rgba(235, 243, 250, .92);
-    color: #305c81;
-    font-size: .72rem;
-    line-height: 1.35;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .12s ease;
-    z-index: 5;
-  }
-
-  .heat-axis:hover .heat-axis-tip,
-  .heat-axis:focus-visible .heat-axis-tip {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  /* 窄屏时栏宽撑满，右侧放不下气泡（会顶出视口），改到左边展开 */
-  @media (max-width: 48rem) {
-    .heat-axis-tip {
-      left: auto;
-      right: calc(100% + 6px);
-    }
-  }
 
   /* 定位提示：跳过去的那一周，条目下方画一道蓝线。
      先 scaleX 0→1（origin 在左）从左往右长出来；长满那一刻把 origin 换成右，

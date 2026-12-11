@@ -12,6 +12,18 @@ tags = ['anki']
 
 > 这是什么? 为什么要这样做?
 
+平均, 放弃
+
+## 具体做什么
+
+比如说我最近开始学习吉他. 每天我可以只是弹一下上次课学习到的一段旋律.
+
+比如说我每天有在阅读积累单词, 我可以只是复习10个
+
+比如说我每天提醒自己要show up, 我可以只是在show up打卡表上画上勾就算show up了.
+
+比如说健身, 可以每天只是去健身房洗个澡.
+
 ## 在anki中的实践
 
 
@@ -19,19 +31,10 @@ tags = ['anki']
 
 或者换个角度来看, 你努力一天复习了100个卡片, 第二天没复习, 日均腰斩为50, 第三天第四天没复习, 日均滑落到25...
 
-我写了一个anki插件, 可以每天都提醒自己要show up. 当完成show up的门槛量之后, 真正的预计复习卡片数量才会显现.
+我写了[Show Up Every Day](https://ankiweb.net/shared/info/1039347347?cb=1796618444848), 这是一个Anki插件，可以用它来做到每天提醒自己要show up. 当完成show up的门槛量之后, 真正的预计复习卡片数量才会显现.
 
 ![牌组列表与年度热力图](/images/show-up-and-anki/show-up-addon-homepage.png)
 
+## 最后
 
-<!--
-  这张图同时挂在 AnkiWeb 的插件分享页上，那边的地址是：
-    https://yoyolooming.github.io/images/show-up-and-anki/show-up-addon-homepage.png
-  所以它放在 static/images/show-up-and-anki/，和文章 slug 同名。
-  改名、换目录或删图，都会让 AnkiWeb 那边的外链失效，改之前先想清楚。
-
-  想再补一张截图：把文件丢进 static/images/show-up-and-anki/，
-  然后把上面那行照抄一份、换成新文件名即可。进图图页要等本篇发布后才会自动收录。
-
-  发布时把前面的 draft = true 改成 false。
--->
+2027年我要全年在 Anki 中 Show Up！
