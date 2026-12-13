@@ -9,8 +9,6 @@ url = '/archives/'
 
 ## 杂谈
 
-> 谈杂
-
 [记录自己](/record-yourself/)
 
 [感受你的笨拙](/feel-your-clumsiness/)
@@ -21,30 +19,31 @@ url = '/archives/'
 
 ## 教程
 
-> How to..
-
 ## 读书笔记
 
-> 正在施工中...
+[我想写什么样的书评](/booknote)
+
+写过的书评：[相约星期二](/booknotes/tuesdays-with-morrie/), 
 
 ## 好玩的作品
-
-> 我会创作一点好玩的东西
 
 [弹簧+阻尼の粒子特效背景](/animation-spring-particles/)
 
 [彩色格子的几种算法](/animation-color-grid/)
 
-## 捡到的贝壳
+## 有用的工具
 
-> 每天时不时把有趣的视频、可爱的图片和好玩的消息，分享给你爱的人，这种行为称 Pebbling，翻译过来就是丢鹅卵石。
-> 因为有一种企鹅，喜欢在伴侣的巢穴中留下一块鹅卵石，告诉它，我来过，我很关心你。 
+[Show Up Every Day 以及在anki中的实践](/show-up-and-anki)
+
+## 捡到的贝壳
 
 [头像-父与子](/avaters-i-love/) 
 
-
 ## 其他
 
-> 其他
-
 [我的价值观 version 2026](/my-values/)，[关于我](/about/)
+
+
+
+> 每天时不时把有趣的视频、可爱的图片和好玩的消息，分享给你爱的人，这种行为称 Pebbling，翻译过来就是丢鹅卵石。
+> 因为有一种企鹅，喜欢在伴侣的巢穴中留下一块鹅卵石，告诉它，我来过，我很关心你。 
