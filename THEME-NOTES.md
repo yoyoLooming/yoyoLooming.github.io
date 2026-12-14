@@ -105,7 +105,7 @@ themes/plain/layouts/shortcodes/
   没写 title 就用 **alt 说明**；alt 为空则不显示小字。样式 `figcaption { font-size: .9em; color: #666; text-align: center }`。
 - **引用块**：浅灰底 + 3px 深灰左竖条 + 4px 圆角。
 - **首页**：自我介绍（`.Content`）+「最近的帖子」小标题（Times 1.7em）+ 最近 5 条。
-- **列表行**：`YYYY-MM-DD 标题`，正文同字号，日期与标题之间 `0.6em`。
+- **列表行**：`YYYY-MM-DD 标题`，正文同字号，日期与标题之间 `0.6em`。标题链接只占文字本身宽度（`.post-list .post-link { justify-self: start }`），点日期右边的空白不会误触链接。
 
 ---
 
@@ -133,6 +133,7 @@ themes/plain/layouts/shortcodes/
 | `random.html` | 打开 `/random/` 随机跳到一篇文章 | 构建时把全部文章 URL 输出成 JS 数组，`location.replace` 随机取一个（不留历史记录） |
 | `gallery.html` | 图片墙卡片随鼠标倾斜 | `pointermove` 算指针在格子内的相对位置 → `rotateX/rotateY`（最大 10°）+ `scale(1.04)`，`pointerleave` 归位 |
 | `baseof.html` 末尾 | 点右下角副标题冒爱心（藏在 `<p class="site-subtitle">` 上，全站都有） | 见下 |
+| `baseof.html` 的 `<style>` + 末尾脚本 | 脚注跳转的横线：点正文上标跳下去、点脚注末尾的 `↩` 跳回来，目标下方扫一道线 | 见下 |
 
 图片墙悬停时底部浮出文章标题，超过 8 个字截断（服务端 `strings.RuneCount` + `substr`，
 不是靠 CSS 宽度算的），底色 `rgba(242,242,242,.82)`。
@@ -172,6 +173,17 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 能接住点击、鼠标样式保持默认箭头，而且连点、双击、三击都不会选中文字
 （否则点击穿透到 body，会把 © 那行选出来）。
 系统开了「减少动态效果」时，爱心只原地淡入淡出（`heart-fade`），不飞。
+
+### 脚注跳转的横线
+
+点正文上标 `[^1]` 跳到下面的脚注，点脚注末尾的 `↩` 跳回正文里角标所在的那一行（不是角标本身）；两边都会在目标下方扫一道 2px 的蓝色横线（颜色取 `--link`），节奏和时间线热力图格子的扫线一样。跳转时目标滚到屏幕中间（`scrollTo` 带 `behavior: 'smooth'`，系统开「减少动态效果」时用 `auto`），地址栏不变——点击时 `preventDefault()`，不走浏览器原生的 `#fn:…` 锚点。
+
+| 文件 | 作用 |
+|---|---|
+| `baseof.html` 的 `<style>` | `.flash-line` + `.is-flash::after` + `@keyframes footnote-flash-line`；上标 `sup` 单独把 `bottom` 收到 `-.15em`，不然线会落进正文行里；返回时用 `.flash-at-line` 把线挪到 `top: var(--flash-top)` |
+| `baseof.html` 末尾脚本 | 事件委托点 `a.footnote-ref` / `a.footnote-backref` → 向下时目标取脚注 `<li>`；返回时先找到上标，再用 `Range` 量出这一段里和上标同一行的文字底边，把 `--flash-top` 写进它所在的段落（`p` / `li` / `blockquote` 等），所以线画在那一行正文下面；摘掉旧 class、读一次 `offsetWidth`、再挂 `.is-flash`；点击时 `preventDefault()` 并自己滚到屏幕中间，地址栏不变；地址栏带 `#fn:1` / `#fnref:1` 直接打开也居中并触发 |
+
+时间线热力图点格子同样适用：`themes/plain/layouts/_default/timeline.html` 的点击不再 `history.replaceState` 写 `#w…`，改成 `scrollIntoView({ block: 'center' })` 把那一周滚到屏幕中间；直接打开旧的 `#w…` 链接时仍会居中并闪线。
 
 ---
 

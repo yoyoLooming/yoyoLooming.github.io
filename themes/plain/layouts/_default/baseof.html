@@ -112,6 +112,39 @@
     }
     .footnote-backref:hover { opacity: 1; text-decoration: none; }
 
+    /* 脚注跳转的横线提示：点正文上标 → 下面那条脚注；点脚注末尾的 ↩ → 回正文，
+       线画在角标所在的那一行正文的下沿（不是角标自己下面）。
+       节奏和时间线热力图格子的扫线一样：先从左往右长出来，再从右固定、左端擦掉。
+       向下：脚注 <li> 挂 .flash-line + .is-flash；返回：段落挂 .flash-line.flash-at-line。 */
+    .flash-line { position: relative; }
+    .flash-line.is-flash::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -.45em;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--link, #4f7196);
+      animation: footnote-flash-line 1.8s ease-in-out both;
+    }
+    /* 上标本身抬高了 .5em 且字号 .8em，横线要贴着它自己的下沿，不然会落在正文行里 */
+    main sup.flash-line.is-flash::after { bottom: -.15em; }
+    /* 从脚注的 ↩ 跳回正文时，线画在「角标所在的那一行正文」的下沿，而不是小角标自己下面：
+       JS 用 Range 量出那一行文字的底边，把相对段落顶部的位置写进 --flash-top。 */
+    .flash-line.flash-at-line.is-flash::after {
+      top: var(--flash-top);
+      bottom: auto;
+    }
+    @keyframes footnote-flash-line {
+      0%   { transform: scaleX(0); transform-origin: left; }
+      10%  { transform: scaleX(0); transform-origin: left; }
+      48%  { transform: scaleX(1); transform-origin: left; }
+      54%  { transform: scaleX(1); transform-origin: right; }
+      92%  { transform: scaleX(0); transform-origin: right; }
+      100% { transform: scaleX(0); transform-origin: right; }
+    }
+
     /* 正文图片：默认居中，宽度不超过阅读栏，高度不超过 params.imageMaxHeight（默认 60vh） */
     main img {
       display: block;
@@ -343,6 +376,9 @@
       -webkit-font-feature-settings: "tnum" 1;
       font-feature-settings: "tnum" 1;
     }
+    /* 标题链接只占文字本身的宽度：grid 子项默认会拉伸填满整个标题栏，
+       那样点日期右边的空白也会误触链接。长标题仍然在栏内换行。 */
+    .post-list .post-link { justify-self: start; }
 
     /* 日期列的宽度跟着样式走：数字月日比全汉字窄，留白少一点 */
     .date-style-chinese { --date-col: 13.2em; }
@@ -637,6 +673,112 @@
      微信/QQ 这类聊天窗口自动识别网址时会一直吃到 ) 上，点开就成了 …/why-blog/)，
      空格让识别在网址末尾停住，括号留在链接外面。
      悬停浮出「📋 点击复制」、点击变绿说「复制成功」，全站同一套。 */}}
+
+{{/* 脚注跳转的横线（CSS 在 <style> 里）：点正文上标跳到脚注、点脚注末尾的 ↩ 跳回正文，
+     目标元素上先摘掉 / 再挂上 .is-flash（中间读一次 offsetWidth 强制重排），扫线才会重播。
+     返回时目标不是上标自己，而是它所在的那一行正文（.flash-at-line + --flash-top）。
+     点击时不让浏览器原生跳转（不写地址栏），自己把目标滚到屏幕中间；
+     地址栏带 #fn:1 / #fnref:1 直接打开时也居中并补一次。 */}}
+<script>
+  (function () {
+    var FLASH = 'is-flash';
+    var BLOCK = 'p, li, blockquote, dd, td, th, figcaption';
+    var SMOOTH = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'smooth' : 'auto';
+
+    function flash(el) {
+      document.querySelectorAll('.flash-line.' + FLASH).forEach(function (p) {
+        p.classList.remove(FLASH);
+      });
+      void el.offsetWidth;   // 读一次布局，把「摘掉」这一步落实，动画才能重启动
+      el.classList.add(FLASH);
+    }
+
+    // 滚到屏幕中间；centerY 是视口坐标，不传就按元素本身中心算
+    function scrollToCenter(el, centerY) {
+      if (centerY == null) {
+        var r = el.getBoundingClientRect();
+        centerY = r.top + r.height / 2;
+      }
+      window.scrollTo({ top: centerY + window.scrollY - window.innerHeight / 2, behavior: SMOOTH });
+    }
+
+    // 把「返回正文」的目标从 <sup> 换成它所在的那一行：
+    // 用 Range 量出段落里所有文字矩形，挑出和上标同一个竖直区间的那一行，
+    // 返回 { el: 段落, centerY: 那一行的中线（视口坐标） }。
+    function lineTargetFor(sup) {
+      var block = sup.closest && sup.closest(BLOCK);
+      if (!block) return null;
+
+      block.classList.remove('flash-at-line');
+      block.style.removeProperty('--flash-top');
+
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(block);
+        var rects = range.getClientRects();
+        var supRect = sup.getBoundingClientRect();
+        var mid = (supRect.top + supRect.bottom) / 2;
+        var lineTop = null;
+        var lineBottom = null;
+        for (var i = 0; i < rects.length; i++) {
+          var r = rects[i];
+          if (!r.height) continue;
+          // 上标被抬高了 .5em，用它的中线判断在哪一行
+          if (r.top - 2 <= mid && mid <= r.bottom + 2) {
+            if (lineBottom === null || r.bottom > lineBottom) lineBottom = r.bottom;
+            if (lineTop === null || r.top < lineTop) lineTop = r.top;
+          }
+        }
+        if (lineBottom !== null) {
+          var blockRect = block.getBoundingClientRect();
+          var cs = getComputedStyle(block);
+          var borderTop = parseFloat(cs.borderTopWidth) || 0;
+          block.style.setProperty('--flash-top', (lineBottom - blockRect.top - borderTop + 2).toFixed(1) + 'px');
+          block.classList.add('flash-at-line');
+          return { el: block, centerY: (lineTop + lineBottom) / 2 };
+        }
+      } catch (e) {}
+      return null;   // 量不出来就退回上标自己
+    }
+
+    function reveal(hash, doScroll) {
+      if (!hash || hash.charAt(0) !== '#') return false;
+      var id = hash.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) {}
+      var target = document.getElementById(id);
+      if (!target || (target.tagName !== 'LI' && target.tagName !== 'SUP')) return false;
+
+      var centerY = null;
+      if (target.tagName === 'SUP') {
+        var line = lineTargetFor(target);
+        if (line) {
+          target = line.el;
+          centerY = line.centerY;
+        }
+      }
+      if (doScroll) scrollToCenter(target, centerY);
+      target.classList.add('flash-line');
+      requestAnimationFrame(function () { flash(target); });
+      return true;
+    }
+
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a.footnote-ref, a.footnote-backref');
+      if (!a) return;
+      // 新标签页打开 / 键盘打开等修饰键组合走原生行为
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.target && a.target !== '_self') return;
+      if (reveal(a.getAttribute('href'), true)) e.preventDefault();   // 不改地址栏
+    });
+
+    // 直接打开带 #fn:1 / #fnref:1 的链接时，也居中并补一次（地址栏保持原样）
+    if (location.hash && (location.hash.indexOf('#fn:') === 0 || location.hash.indexOf('#fnref:') === 0)) {
+      var jump = function () { reveal(location.hash, true); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', jump);
+      else requestAnimationFrame(jump);
+    }
+  })();
+</script>
 
 {{/* 本地开发服务器才有的归档自检悬浮通知；生产构建不输出任何东西 */}}
 {{ partial "dev-archive-check.html" . }}

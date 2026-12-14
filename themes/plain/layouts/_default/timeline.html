@@ -130,7 +130,7 @@
 
   /* 点格子 → 滚到本周那一条 + 重播一次扫线。
      动画靠加/摘 .is-flash 控制：先摘掉、强制重排、再挂回，动画才会从头开始；
-     地址栏用 replaceState 更新成可分享的 #w…，但不往浏览历史里塞重复记录。 */
+     地址栏不动（不写 #w…），目标滚到屏幕中间，别顶在最上面。 */
   (function () {
     var FLASH = 'is-flash';
 
@@ -143,10 +143,15 @@
       el.classList.add(FLASH);
     }
 
-    /* 直接把带 #w… 的链接打开（刷新、分享出去）时，也给一次提示 */
+    /* 直接用带 #w… 的旧链接打开（刷新、分享出去）时，也居中并给一次提示 */
     if (location.hash.length > 1) {
       var initial = document.getElementById(location.hash.slice(1));
-      if (initial) requestAnimationFrame(function () { flash(initial); });
+      if (initial) {
+        requestAnimationFrame(function () {
+          initial.scrollIntoView({ block: 'center' });
+          flash(initial);
+        });
+      }
     }
 
     document.addEventListener('click', function (e) {
@@ -159,8 +164,7 @@
       if (!target) return;
 
       e.preventDefault();
-      history.replaceState(null, '', href);
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       flash(target);
     });
   })();
