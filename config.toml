@@ -72,10 +72,6 @@ url = "/archives/"
 name = "档案馆"
 weight = 2
 [[menu.main]]
-url = "/tags"
-name = "标签"
-weight = 3
-[[menu.main]]
 url = "/gallery/"
 name = "图图"
 weight = 4
