@@ -7,22 +7,19 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-  .hint { position: fixed; left: 0; right: 0; bottom: 5px; text-align: center;
-    font: 12px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif; color: #c8c5bd; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hint">颜色由坐标算，同一格永远同一色</div>
 <script>
 (function () {
   var c = document.getElementById('c'), ctx = c.getContext('2d');
   var CELL = 16, HOLD = 320, FADE = 600, GAP = 55, MAX = 900;
   var W = 0, H = 0, dpr = 1, cells = [], last = -1e9, drift = 0;
 
-  // 色相由坐标决定，饱和度/亮度固定
+  // 明度和彩度固定，色相随位置和时间变化
   function col(h) {
-    return 'hsl(' + h.toFixed(0) + ',52%,83%)';
+    return 'oklch(79% 0.11 ' + h.toFixed(0) + ')';
   }
 
   function resize() {
@@ -31,21 +28,13 @@
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  function rrect(x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-  // 关键：色相只跟格子坐标有关，7 和 11 互质，避免明显周期
   function hueOf(col_, row_) { return (col_ * 7 + row_ * 11 + drift) % 360; }
 
   function add(col_, row_, t) {
-    for (var i = 0; i < cells.length; i++) {
-      if (cells[i].c === col_ && cells[i].r === row_) { cells[i].t0 = t; return; }
-    }
+    var cell = cells.find(e => e.c === col_ && e.r === row_);
+    if (cell) { cell.t0 = t; return; }
+    if (t - last < GAP) return;
+    last = t;
     cells.push({ c: col_, r: row_, t0: t });
     if (cells.length > MAX) cells.shift();
   }
@@ -67,19 +56,16 @@
         s = 1 - 0.8 * (1 - Math.pow(1 - p, 3));
         a = Math.pow(1 - p, 1.4);
       }
-      var sz = CELL * s, off = (CELL - sz) / 2;
+      var sz = (CELL - 2) * s, off = (CELL - sz) / 2;
       ctx.globalAlpha = a;
       ctx.fillStyle = col(hueOf(e.c, e.r));
-      rrect(e.c * CELL + off, e.r * CELL + off, sz, sz, Math.min(4, sz * 0.18));
-      ctx.fill();
+      ctx.fillRect(e.c * CELL + off, e.r * CELL + off, sz, sz);
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(loop);
   }
   c.addEventListener('pointermove', function (e) {
     var t = performance.now();
-    if (t - last < GAP) return;
-    last = t;
     var r = c.getBoundingClientRect();
     add(Math.floor((e.clientX - r.left) / CELL), Math.floor((e.clientY - r.top) / CELL), t);
   }, { passive: true });

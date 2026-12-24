@@ -7,13 +7,10 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-  .hint { position: fixed; left: 0; right: 0; bottom: 5px; text-align: center;
-    font: 12px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif; color: #c8c5bd; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hint">鼠标划过播种，每 110ms 演化一代</div>
 <script>
 (function () {
   var c = document.getElementById('c'), ctx = c.getContext('2d');
@@ -104,7 +101,7 @@
         if (!alive[i]) continue;
         // 越老越淡，色相就是出生时那个
         var a = Math.min(age[i], 20) / 20;
-        ctx.fillStyle = 'hsl(' + hue[i].toFixed(0) + ',58%,' + (78 + a * 8).toFixed(1) + '%)';
+        ctx.fillStyle = 'oklch(79% 0.11 ' + hue[i].toFixed(0) + ' / ' + (1 - a * 0.4) + ')';
         ctx.fillRect(xx * CELL + 1, yy * CELL + 1, CELL - 2, CELL - 2);
       }
     }
@@ -112,12 +109,17 @@
   }
 
   c.addEventListener('pointermove', function (e) {
+    var r = c.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / CELL);
+    var y = Math.floor((e.clientY - r.top) / CELL);
+    if (x < 0 || x >= cols || y < 0 || y >= rows) return;
+    var i = idx(x, y);
+    if (alive[i]) { age[i] = 0; return; }
+
     var now = performance.now();
     if (now - lastSeed < 60) return;
     lastSeed = now;
-    var r = c.getBoundingClientRect();
-    place(Math.floor((e.clientX - r.left) / CELL), Math.floor((e.clientY - r.top) / CELL),
-          PATTERNS[2 + Math.floor(Math.random() * 2)]);
+    place(x, y, PATTERNS[2 + Math.floor(Math.random() * 2)]);
   }, { passive: true });
 
   window.addEventListener('resize', resize);
