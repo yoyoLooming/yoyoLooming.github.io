@@ -1,8 +1,8 @@
 {{- /* 页面上面给人看的日期文本，样式由 config.toml 的 params.date_style 决定：
-        "chinese" → 全汉字：二〇二六年 十二月 十一日（年逐位，月/日按读法）
-        "mixed"   → 汉字年 + 数字月日：二〇二六年 12月 11日
+        "chinese" → 全汉字：二〇二六年  十二月 十一日（年逐位，月/日按读法）
+        "mixed"   → 汉字年 + 数字月日：二〇二六年  12月 11日
         "numeric" → 纯数字，格式走 params.date_format
-      年月之间、月日之间各留一个空格，不做分栏对齐。
+      年月之间留两个空格（其中一个用不换行空格，避免浏览器合并），月日之间留一个。
       数字用等宽字形（tabular-nums，见 baseof.html 的 .post-list time），
       所以「12月 11日」和「3日」里的数字宽度一致。
       机器可读的 <time datetime="…"> 仍然固定用 "2006-01-02"，不受这里影响。 */ -}}
@@ -40,7 +40,7 @@
     {{- $day = index $dayNames (sub $d.Day 1) -}}
   {{- end -}}
 
-  {{- $out = printf "%s年 %s月 %s日" $year $month $day -}}
+  {{- $out = printf "%s年\u00a0 %s月 %s日" $year $month $day -}}
 {{- end -}}
 
 {{- return $out -}}
