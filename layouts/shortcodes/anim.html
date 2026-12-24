@@ -12,7 +12,8 @@
 {{- if not $name -}}
   {{- errorf "shortcode anim 缺少 name 参数（%s）" .Page.File.Path -}}
 {{- end -}}
-{{- $src := printf "/anim/%s/" $name | relURL -}}
+{{- $version := printf "static/anim/%s/index.html" $name | readFile | sha256 -}}
+{{- $src := printf "/anim/%s/?v=%.12s" $name $version | relURL -}}
 <div class="anim-frame" style="position:relative;width:100%;height:{{ $height }}px;margin:1.6rem 0;">
   <iframe
     src="{{ $src }}"
