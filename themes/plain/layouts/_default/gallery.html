@@ -19,9 +19,6 @@
 
 <div class="gallery">
     {{ range $items }}
-      {{ $t := .page.Title }}
-      {{ $short := cond (gt (strings.RuneCount $t) 8) (printf "%s…" (substr $t 0 8)) $t }}
-
       {{/* 缩略图：直接从 static/ 读原图字节，生成 400×400 webp（卡片是 1:1 裁切，
            400 够覆盖 2x 屏）。不用 resources.Get——它只认 assets/，而把 static 挂进
            assets 的 module mount 会顶掉 assets 的默认挂载，favicon 之类的图标就全没了。
@@ -40,9 +37,8 @@
         {{ end }}
       {{ end }}
 
-      <a class="tile" href="{{ .page.RelPermalink }}" title="{{ $t }}">
-        <img src="{{ $thumb }}" alt="{{ $t }}" loading="lazy" decoding="async" width="400" height="400">
-        <span class="tile-title">{{ $short }}</span>
+      <a class="tile" href="{{ .page.RelPermalink }}">
+        <img src="{{ $thumb }}" alt="{{ .page.Title }}" loading="lazy" decoding="async" width="400" height="400">
       </a>
     {{ end }}
 </div>

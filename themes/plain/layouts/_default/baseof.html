@@ -187,30 +187,6 @@
       border-radius: var(--radius);
     }
 
-    /* 底部标题条：浅灰底 + 高透明度，默认藏起来，悬停时浮上来 */
-    .tile-title {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: .4em .55em;
-      font-size: .8em;
-      line-height: 1.35;
-      color: #333;
-      text-align: left;
-      background: rgba(242, 242, 242, .82);   /* = --quote-bg 的浅灰，带透明度 */
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      opacity: 0;
-      transform: translateY(100%);
-      transition: opacity .16s ease, transform .16s ease;
-    }
-    .gallery .tile:hover .tile-title {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
     .gallery-count { color: #666; font-size: .9em; }
 
     /* 页头第一行：现在只剩大标题 */
