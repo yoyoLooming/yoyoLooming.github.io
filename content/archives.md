@@ -19,17 +19,19 @@ url = '/archives/'
 
 ## 教程
 
+正在施工中...
+
 ## 读书笔记
 
 [我想写什么样的书评](/booknote)
 
 写过的书评：[相约星期二](/booknotes/tuesdays-with-morrie/), 
 
-## 好玩的作品
+## 创作
 
-[弹簧+阻尼の粒子特效背景](/animation-spring-particles/)
+生成艺术: [弹簧+阻尼の粒子特效背景](/animation-spring-particles/), [彩色格子的几种算法](/animation-color-grid/)
 
-[彩色格子的几种算法](/animation-color-grid/)
+文学:
 
 ## 有用的工具
 
