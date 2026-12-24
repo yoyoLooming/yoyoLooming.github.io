@@ -5,7 +5,7 @@
 
 <h2 class="recent-title">最近的帖子</h2>
 {{/* 用 site.RegularPages 而不是 .Pages：home 的 .Pages 只收「顶层页面」，
-     放子目录里的文章（如 content/booknotes/xxx.md）不会进来，反而会把各栏目自己的
+     放子目录里的文章（如 content/notes/xxx.md）不会进来，反而会把各栏目自己的
      栏目页当文章列出来。RegularPages 是全部文章，和时间线口径一致。 */}}
 <div class="post-list">
   {{ range first 5 site.RegularPages }}

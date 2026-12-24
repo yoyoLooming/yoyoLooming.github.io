@@ -21,11 +21,13 @@ url = '/archives/'
 
 正在施工中...
 
-## 读书笔记
+## 笔记
 
-[我想写什么样的书评](/booknote)
+[我想写什么样的书评](/booknote/)
 
-写过的书评：[相约星期二](/booknotes/tuesdays-with-morrie/), 
+书评：[相约星期二](/notes/tuesdays-with-morrie/)
+
+影评：[十二怒汉](/notes/12-angry-man/)
 
 ## 创作
 
