@@ -1,5 +1,5 @@
 {{ define "main" }}
-{{/* 这个页面只给热力图的格子用：正常渠道一定带 ?week=YYYY-MM-DD（那一周的周一）。
+{{/* 这个页面只给热力图的格子用：正常渠道一定带 ?week=YYYY-MM-DD（周一或第 0 周的月初）。
      没有参数就送回时间线，所以这里不放标题、说明、筛选条——页面本身只有那一周的列表。 */}}
 
 {{- $groups := slice -}}
@@ -8,18 +8,14 @@
 {{- $buffer := slice -}}
 {{- range (where site.RegularPages "Draft" false).ByDate.Reverse -}}
   {{- if not .Date.IsZero -}}
-    {{- $offset := mod (add .Date.Weekday 6) 7 -}}
-    {{- $monday := .Date.AddDate 0 0 (mul -1 $offset) -}}
-    {{- $key := $monday.Format "2006-01-02" -}}
+    {{- $week := partial "hugo-activity-heatmap/month-week.html" .Date -}}
+    {{- $key := $week.key -}}
     {{- if ne $key $currentKey -}}
       {{- if ne $currentKey "" -}}
         {{- $groups = $groups | append (dict "key" $currentKey "label" $currentLabel "pages" $buffer) -}}
       {{- end -}}
       {{- $currentKey = $key -}}
-      {{- /* 这一周是该月的第几周：周一只会落在 1/8/15/22/29 号，
-             (日-1)/7 得到 0~4，再加 1 就是从 1 开始的序号。 */ -}}
-      {{- $weekOfMonth := add (div (sub $monday.Day 1) 7) 1 -}}
-      {{- $currentLabel = printf "%s 第%d周" ($monday.Format "2006年1月") $weekOfMonth -}}
+      {{- $currentLabel = printf "%s 第%d周" (.Date.Format "2006年1月") $week.number -}}
       {{- $buffer = slice -}}
     {{- end -}}
     {{- $buffer = $buffer | append . -}}

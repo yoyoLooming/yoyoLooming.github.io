@@ -3,12 +3,10 @@
   本文件为本地副本，已大改，按块说明：
     1. 全文中文化
     2. 视觉贴合 plain 主题：无卡片外壳、灰蓝单色阶
-    3. 粒度：一个格子 = 一个自然周（周一 ~ 周日）
-    4. 布局：横向一列一个月，竖向每列最多 5 格（该月的周一数）；
-       行方向是「上旧下新」倒过来的：最上面 = 该月最后一周，往下越来越早，
-       不足 5 周的月份把空格补在顶部（底边对齐），这样纵向和时间线列表同向
+    3. 粒度：按周一到周日分组，跨月时按文章日期拆成两格
+    4. 布局：一列一个月，从上到下为第 4 周到第 0 周，和时间线一样上新下旧。
     5. 按字数着色（原版只有按篇数）
-    6. 数据范围 = 最早一篇文章 ~ 今天，可左右翻页；默认停在最右端（最近两年）
+    6. 数据范围 = 最早一篇文章 ~ 今天，可左右翻页；默认停在最右端（最近四年）
   ------------------------------------------------------------------------------
   用法：
     {{ partial "hugo-activity-heatmap/activity.html" (dict "page" . ) }}
@@ -20,10 +18,10 @@
     date_field       "Date" | "PublishDate" | "Lastmod"
     noun_singular / noun_plural   量词，默认「篇」
     show_start       图例里是否标出最早一篇的日期，默认 false
-    link_mode        "page"（默认，跳 activity_url?week=…）| "anchor"（跳本页 #w<周一日期>）
+    link_mode        "page"（默认，跳 activity_url?week=…）| "anchor"（跳本页 #w<起始日期>）
 
   用 link_mode="anchor" 时，宿主页面要自己给出锚点 id：在该周第一篇文章上写
-  id="w<周一日期>"，日期格式 2006-01-02（时间线页就是这么干的）。
+  id="w<起始日期>"，日期格式 2006-01-02（第 0 周用当月 1 日，其余用周一）。
 
   按字数着色：
     intensity        "count"（默认，按篇数）| "words"（按累计字数）
@@ -32,10 +30,9 @@
     word_thresholds  3 个分界值，默认 "200,450,900"
 
   分页：
-    cols_per_page    每页显示几个月，默认 24（约两年）
+    cols_per_page    每页显示几个月，默认 48（四年）
 
-  周的归属：一周归属到它「周一」所在的月份，所以跨月的周不会被拆开，
-  一个月有几格就等于它有几个周一（4 或 5 个）。
+  每月 1 日所在周为第 0 周，此后每逢周一递增，第 4 周一直延续到月底。
 */ -}}
 
 {{- $page := index . "page" -}}
@@ -62,8 +59,8 @@
 {{- $binaryActiveLabel := default "有更新" (index . "legend_active_label") -}}
 {{- $activityURL := default ("/activity/" | relURL) (index . "activity_url") -}}
 {{- /* 格子的去处：
-       "page"   → 跳到 activity_url?week=周一日期（独立的一周详情页）
-       "anchor" → 跳到本页锚点 #w<周一日期>（时间线页把锚点挂在该周第一篇文章上） */ -}}
+       "page"   → 跳到 activity_url?week=起始日期（独立的一周详情页）
+       "anchor" → 跳到本页锚点 #w<起始日期>（时间线页把锚点挂在该格第一篇文章上） */ -}}
 {{- $linkMode := lower (printf "%v" (default "page" (index . "link_mode"))) -}}
 {{- if not (in (slice "page" "anchor") $linkMode) -}}
   {{- $linkMode = "page" -}}
@@ -144,24 +141,9 @@
   {{- end -}}
 {{- end -}}
 
-{{- /* 范围起点取两者中更早的：
-       ① 最早文章所在周的周一（否则跨月的周会被切掉，那篇文章就统计不到了）
-       ② 最早文章所在月的第一个周一（让那个月显示完整一列）
-       跨月的时候①会落在上个月，所以范围自然从上一个月的那个周开始。 */ -}}
-{{- $earliestPad := mod (add $earliest.Weekday 6) 7 -}}
-{{- $weekOfEarliest := $earliest.AddDate 0 0 (mul -1 $earliestPad) -}}
-{{- $monthFirst := $earliest.AddDate 0 0 (mul -1 (sub $earliest.Day 1)) -}}
-{{- $padToMonday := mod (sub 7 (mod (add $monthFirst.Weekday 6) 7)) 7 -}}
-{{- $monthFirstMonday := $monthFirst.AddDate 0 0 $padToMonday -}}
-{{- $rangeStart := $monthFirstMonday -}}
-{{- if lt $weekOfEarliest.Unix $monthFirstMonday.Unix -}}
-  {{- $rangeStart = $weekOfEarliest -}}
-{{- end -}}
-{{- $rangeStartKey := $rangeStart.Format "2006-01-02" -}}
-{{- $spanDays := add (div (sub $today.Unix $rangeStart.Unix) 86400) 1 -}}
-{{- $weekCount := div (add $spanDays 6) 7 -}}
+{{- $rangeStartKey := $earliest.Format "2006-01-02" -}}
 
-{{- /* 第二遍：按「周」聚合，key = 该周周一的日期 */ -}}
+{{- /* 第二遍：按月内周次聚合，与时间线和详情页共用同一分组规则。 */ -}}
 {{- $itemsByWeek := dict -}}
 {{- $wordsByWeek := dict -}}
 {{- $totalItems := 0 -}}
@@ -183,8 +165,7 @@
     {{- end -}}
     {{- if ge $dayKey $rangeStartKey -}}
       {{- $totalItems = add $totalItems 1 -}}
-      {{- $weekdayOffset := mod (add $pageDate.Weekday 6) 7 -}}
-      {{- $weekKey := ($pageDate.AddDate 0 0 (mul -1 $weekdayOffset)).Format "2006-01-02" -}}
+      {{- $weekKey := (partial "hugo-activity-heatmap/month-week.html" $pageDate).key -}}
       {{- $itemsByWeek = merge $itemsByWeek (dict $weekKey (add (default 0 (index $itemsByWeek $weekKey)) 1)) -}}
       {{- if eq $intensity "words" -}}
         {{- $plain := .Content | plainify -}}
@@ -226,49 +207,12 @@
   {{- end -}}
 {{- end -}}
 
-{{- /* 把每一周摊成一个有序列表，渲染时按月份切列 */ -}}
-{{- $weeks := slice -}}
-{{- range $weekIndex := seq 0 (sub $weekCount 1) -}}
-  {{- $weekStart := $rangeStart.AddDate 0 0 (mul $weekIndex 7) -}}
-  {{- if le ($weekStart.Format "2006-01-02") $todayKey -}}
-    {{- $wsKey := $weekStart.Format "2006-01-02" -}}
-    {{- $weeks = $weeks | append (dict
-      "key" $wsKey
-      "monthKey" ($weekStart.Format "2006-01")
-      "monthLabel" (printf "%d月" $weekStart.Month)
-      "weekNumber" (add 1 (div (sub $weekStart.Day 1) 7))
-      "items" (int (default 0 (index $itemsByWeek $wsKey)))
-      "words" (int (default 0 (index $wordsByWeek $wsKey)))
-    ) -}}
-  {{- end -}}
-{{- end -}}
-
-{{- /* 按月份切列 */ -}}
-{{- $months := slice -}}
-{{- $currentKey := "" -}}
-{{- $currentLabel := "" -}}
-{{- $buffer := slice -}}
-{{- range $weeks -}}
-  {{- if ne .monthKey $currentKey -}}
-    {{- if ne $currentKey "" -}}
-      {{- $months = $months | append (dict "key" $currentKey "label" $currentLabel "weeks" $buffer) -}}
-    {{- end -}}
-    {{- $currentKey = .monthKey -}}
-    {{- $currentLabel = .monthLabel -}}
-    {{- $buffer = slice -}}
-  {{- end -}}
-  {{- $buffer = $buffer | append . -}}
-{{- end -}}
-{{- if ne $currentKey "" -}}
-  {{- $months = $months | append (dict "key" $currentKey "label" $currentLabel "weeks" $buffer) -}}
-{{- end -}}
+{{- /* 按日历月排至本月，即使本月尚未到第一个周一，也能显示第 0 周。 */ -}}
+{{- $thisMonth := $today.AddDate 0 0 (sub 1 $today.Day) -}}
+{{- $monthCount := add 1 (mul 12 (sub $today.Year $earliest.Year)) (sub $today.Month $earliest.Month) -}}
 {{- $perPage := $colsPerPage -}}
 {{- $step := div $perPage 2 -}}
-{{- $monthCount := len $months -}}
-{{- /* 左侧补齐：
-       ① 不足一页时补到整页；
-       ② 超过一页时补到 (总列数 − 每页) 是 12 的倍数，
-          这样每次翻页都是完整的 12 列，最后一页不会「只挪一半」。 */ -}}
+{{- /* 左侧用空月份补足一页，超出一页的部分补到半页的整数倍。 */ -}}
 {{- $blankCount := 0 -}}
 {{- $over := sub $monthCount $perPage -}}
 {{- if gt $over 0 -}}
@@ -279,38 +223,18 @@
 {{- else -}}
   {{- $blankCount = sub $perPage $monthCount -}}
 {{- end -}}
-{{- if gt $blankCount 0 -}}
-  {{- $padded := slice -}}
-  {{- range $j := seq 0 (sub $blankCount 1) -}}
-    {{- $d := $rangeStart.AddDate 0 (sub $j $blankCount) 0 -}}
-    {{- /* 该月第一个周一 */ -}}
-    {{- $mf := $d.AddDate 0 0 (mul -1 (sub $d.Day 1)) -}}
-    {{- $pad := mod (sub 7 (mod (add $mf.Weekday 6) 7)) 7 -}}
-    {{- $w := $mf.AddDate 0 0 $pad -}}
-    {{- $blankWeeks := slice -}}
-    {{- range seq 1 5 -}}
-      {{- if eq $w.Month $d.Month -}}
-        {{- $blankWeeks = $blankWeeks | append (dict
-          "key" ($w.Format "2006-01-02")
-          "weekNumber" .
-          "items" 0
-          "words" 0
-        ) -}}
-      {{- end -}}
-      {{- $w = $w.AddDate 0 0 7 -}}
-    {{- end -}}
-    {{- $padded = $padded | append (dict
-      "key" ($d.Format "2006-01")
-      "label" (printf "%d月" $d.Month)
-      "weeks" $blankWeeks
-    ) -}}
-  {{- end -}}
-  {{- range $months -}}
-    {{- $padded = $padded | append . -}}
-  {{- end -}}
-  {{- $months = $padded -}}
+{{- $totalCols := add $monthCount $blankCount -}}
+{{- $months := slice -}}
+{{- range $offset := seq (sub 1 $totalCols) 0 -}}
+  {{- $first := $thisMonth.AddDate 0 $offset 0 -}}
+  {{- $week := partial "hugo-activity-heatmap/month-week.html" $first -}}
+  {{- $months = $months | append (dict
+    "key" ($first.Format "2006-01")
+    "label" ($first.Format "1月")
+    "first" $first
+    "zeroMonday" $week.zeroMonday
+  ) -}}
 {{- end -}}
-{{- $totalCols := len $months -}}
 {{- $maxOffset := sub $totalCols $perPage -}}
 {{- /* 轨道宽度：每列恒为「容器宽 / 每页列数」，列多了轨道就变长 */ -}}
 {{- $trackWidth := div (mul (float $totalCols) 100) (float $perPage) -}}
@@ -386,7 +310,7 @@
       overflow: visible;
     }
 
-    /* 先按「列」填：每列固定 5 格，填完换到下一个月的列 */
+    /* 先按「列」填：每列预留 5 格，填完换到下一个月的列 */
     .hea-cells {
       grid-template-rows: repeat(5, auto);
       grid-auto-flow: column;
@@ -646,20 +570,15 @@
         </div>
         <div class="hea-cells">
           {{- range $month := $months -}}
-            {{- $monthWeeks := $month.weeks -}}
-            {{- /* 每列固定 5 个位置，该月有几个周一就填几格。
-                   顺序是「上旧下新」反过来的：最上面放该月最后一周，往下越来越早；
-                   不足 5 周的月份把空格补在顶部，于是各列最底下那行永远是该月最早的周，
-                   底边对齐。纵向也就和下面的时间线列表同向（往下 = 更早）。 */ -}}
-            {{- $monthWeekCount := len $monthWeeks -}}
-            {{- $pad := sub 5 $monthWeekCount -}}
-            {{- range $slot := seq 1 5 -}}
-              {{- if gt $slot $pad -}}
-                {{- $week := index $monthWeeks (sub 5 $slot) -}}
-                {{- $weekKey := index $week "key" -}}
-                {{- $weekItems := int (index $week "items") -}}
-                {{- $weekWords := int (index $week "words") -}}
-                {{- $weekLabel := printf "%s第%d周" $month.label $week.weekNumber -}}
+            {{- /* 第 0 周从当月 1 日开始，后续各周从周一开始。 */ -}}
+            {{- range $weekNumber := seq 4 -1 0 -}}
+              {{- $start := $month.zeroMonday.AddDate 0 0 (mul 7 $weekNumber) -}}
+              {{- if eq $weekNumber 0 -}}{{- $start = $month.first -}}{{- end -}}
+              {{- $weekKey := $start.Format "2006-01-02" -}}
+              {{- if and (eq $start.Month $month.first.Month) (le $weekKey $todayKey) -}}
+                {{- $weekItems := int (default 0 (index $itemsByWeek $weekKey)) -}}
+                {{- $weekWords := int (default 0 (index $wordsByWeek $weekKey)) -}}
+                {{- $weekLabel := printf "%s第%d周" $month.label $weekNumber -}}
                 {{- $stateClass := "hea-cell--inactive" -}}
                 {{- if gt $weekItems 0 -}}
                   {{- if eq $mode "binary" -}}
@@ -758,7 +677,7 @@
 </div>
 
 <script>
-  /* 翻页：一次移动 12 列（半页），默认停在最右端（最新）。 */
+  /* 翻页：一次移动半页，默认停在最右端（最新）。 */
   (function () {
     var root = document.currentScript.previousElementSibling;
     if (!root || !root.classList.contains('hea')) return;

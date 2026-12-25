@@ -3,7 +3,7 @@
 {{ with .Content }}{{ . }}{{ end }}
 
 {{/* 活跃度热力图（layouts/partials/hugo-activity-heatmap/activity.html），从首页搬过来的，参数原样。
-     布局：横向一列 = 一个月，竖向每一格 = 一整个自然周（每列最多 5 格），月份标在顶部。
+     布局：每列一个月。跨月周按发文月份分开统计，1 日所在周为第 0 周，第 4 周延续到月底。
      统计口径：全站所有非草稿、非过期、日期不晚于今天的页面（本站文章平铺在 content/ 根下，没有 section 可过滤）。
      着色口径：intensity="words" —— 颜色深浅看「该周累计的汉字数 + 英文词数×2.2」，不是篇数。
        分档默认 200 / 450 / 900：≤200 淡、≤450 中、≤900 深、>900 最深。
@@ -93,22 +93,21 @@
   }
 </style>
 
-{{/* GroupByDate 按年份分组：每组有 .Key（年份字符串）和 .Pages（该年的文章） */}}
-{{- $seenWeeks := dict -}}
+{{/* 按完整发文时间正序选出每格最早的文章，下面的时间线仍按倒序展示。 */}}
+{{- $firstByWeek := newScratch -}}
+{{- range (where site.RegularPages "Draft" false).ByDate -}}
+  {{- $weekKey := (partial "hugo-activity-heatmap/month-week.html" .Date).key -}}
+  {{- if not ($firstByWeek.Get $weekKey) -}}
+    {{- $firstByWeek.Set $weekKey .RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
 {{ range site.RegularPages.GroupByDate "2006" }}
   <h2 class="year-title">{{ partial "cn-year.html" .Key }}年</h2>
   <div class="post-list">
     {{ range .Pages }}
-      {{- /* 热力图的格子按「周一日期」命名锚点，这里给每周第一篇文章挂上 id="w<周一>"。
-             同一周只挂一次：跨年时那周的几篇会被分到两个年份组里，重复 id 会让跳转失灵。 */ -}}
-      {{- $weekdayOffset := mod (add .Date.Weekday 6) 7 -}}
-      {{- $weekKey := (.Date.AddDate 0 0 (mul -1 $weekdayOffset)).Format "2006-01-02" -}}
-      {{- $anchor := "" -}}
-      {{- if not (index $seenWeeks $weekKey) -}}
-        {{- $anchor = printf "w%s" $weekKey -}}
-        {{- $seenWeeks = merge $seenWeeks (dict $weekKey true) -}}
-      {{- end -}}
-      <p{{ with $anchor }} id="{{ . }}"{{ end }}>
+      {{- $weekKey := (partial "hugo-activity-heatmap/month-week.html" .Date).key -}}
+      <p{{ if eq ($firstByWeek.Get $weekKey) .RelPermalink }} id="w{{ $weekKey }}"{{ end }}>
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date-display.html" .Date }}</time>
         <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
       </p>
