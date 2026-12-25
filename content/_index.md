@@ -7,3 +7,7 @@ background = "grid"
 +++
 
 欢迎来到我的blog.
+
+## 🚩Flag! 
+
+2027年, 我要做到 Anki 全年打卡!
