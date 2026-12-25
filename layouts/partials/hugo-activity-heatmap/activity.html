@@ -231,13 +231,12 @@
 {{- range $weekIndex := seq 0 (sub $weekCount 1) -}}
   {{- $weekStart := $rangeStart.AddDate 0 0 (mul $weekIndex 7) -}}
   {{- if le ($weekStart.Format "2006-01-02") $todayKey -}}
-    {{- $weekEnd := $weekStart.AddDate 0 0 6 -}}
     {{- $wsKey := $weekStart.Format "2006-01-02" -}}
     {{- $weeks = $weeks | append (dict
       "key" $wsKey
       "monthKey" ($weekStart.Format "2006-01")
       "monthLabel" (printf "%d月" $weekStart.Month)
-      "range" (printf "%s–%s" ($weekStart.Format "1月2日") ($weekEnd.Format "1月2日"))
+      "weekNumber" (add 1 (div (sub $weekStart.Day 1) 7))
       "items" (int (default 0 (index $itemsByWeek $wsKey)))
       "words" (int (default 0 (index $wordsByWeek $wsKey)))
     ) -}}
@@ -293,7 +292,7 @@
       {{- if eq $w.Month $d.Month -}}
         {{- $blankWeeks = $blankWeeks | append (dict
           "key" ($w.Format "2006-01-02")
-          "range" (printf "%s–%s" ($w.Format "1月2日") (($w.AddDate 0 0 6).Format "1月2日"))
+          "weekNumber" .
           "items" 0
           "words" 0
         ) -}}
@@ -422,25 +421,29 @@
        完全脱离翻页容器的 overflow:hidden，不会被左右边缘裁掉。
        位置、尖角水平位置都由 JS 算好后写进内联样式 / --hea-arrow-x。 */
     .hea-tip-portal {
-      /* 不做任何背景模糊，只靠低不透明度：背后的格子和文字原样透出来。
-         和白色页面混在一起会很淡，所以靠边框 + 文字阴影撑住可读性。
-         底色取 --hea-level-1 的色相，别用旧的偏蓝白，否则气泡和四档色阶两张皮。 */
-      --hea-tip-bg: rgba(192, 212, 230, .38);
+      --hea-tip-bg: #f1f6fb;
       position: fixed;
       z-index: 9999;
       display: none;
-      padding: .3em .55em;
+      padding: .4em .7em;
       border: 1px solid rgba(112, 146, 176, .55);
       border-radius: 5px;
       background: var(--hea-tip-bg);
-      color: #305c81;
+      color: #203f60;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      font-size: .72rem;
+      font-size: .8rem;
       line-height: 1.35;
       white-space: nowrap;
       pointer-events: none;
-      text-shadow: 0 0 3px rgba(255, 255, 255, .95), 0 1px 0 rgba(255, 255, 255, .8);
-      box-shadow: 0 2px 12px rgba(58, 92, 125, .07);
+      box-shadow: 0 2px 10px rgba(58, 92, 125, .12);
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .hea-tip-portal {
+        --hea-tip-bg: rgba(241, 246, 251, .84);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+      }
     }
 
     .hea-tip-portal.is-on {
@@ -656,7 +659,7 @@
                 {{- $weekKey := index $week "key" -}}
                 {{- $weekItems := int (index $week "items") -}}
                 {{- $weekWords := int (index $week "words") -}}
-                {{- $weekRange := index $week "range" -}}
+                {{- $weekLabel := printf "%s第%d周" $month.label $week.weekNumber -}}
                 {{- $stateClass := "hea-cell--inactive" -}}
                 {{- if gt $weekItems 0 -}}
                   {{- if eq $mode "binary" -}}
@@ -681,11 +684,11 @@
                     {{- $stateClass = "hea-cell--level-4" -}}
                   {{- end -}}
                 {{- end -}}
-                {{- $cellLabel := printf "%s · 无" $weekRange -}}
+                {{- $cellLabel := printf "%s · 无更新" $weekLabel -}}
                 {{- if eq $weekItems 1 -}}
-                  {{- $cellLabel = printf "%s · 1 %s" $weekRange $nounSingular -}}
+                  {{- $cellLabel = printf "%s · 1 %s" $weekLabel $nounSingular -}}
                 {{- else if gt $weekItems 1 -}}
-                  {{- $cellLabel = printf "%s · %d %s" $weekRange $weekItems $nounPlural -}}
+                  {{- $cellLabel = printf "%s · %d %s" $weekLabel $weekItems $nounPlural -}}
                 {{- end -}}
                 {{- if and (gt $weekItems 0) (eq $intensity "words") -}}
                   {{- $cellLabel = printf "%s · %d 字" $cellLabel $weekWords -}}
@@ -855,19 +858,19 @@
     }
 
     document.addEventListener('mouseover', function (e) {
-      var el = e.target.closest && e.target.closest('.hea-week-link');
+      var el = e.target.closest && e.target.closest('.hea-cell[aria-label]');
       if (el) show(el);
     }, true);
 
     document.addEventListener('mouseout', function (e) {
-      var el = e.target.closest && e.target.closest('.hea-week-link');
+      var el = e.target.closest && e.target.closest('.hea-cell[aria-label]');
       if (!el || el !== current) return;
       if (e.relatedTarget && el.contains(e.relatedTarget)) return;
       hide();
     }, true);
 
     document.addEventListener('focusin', function (e) {
-      var el = e.target.closest && e.target.closest('.hea-week-link');
+      var el = e.target.closest && e.target.closest('.hea-cell[aria-label]');
       if (el) show(el);
     }, true);
 
