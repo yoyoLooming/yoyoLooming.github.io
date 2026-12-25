@@ -3,8 +3,8 @@
   本文件为本地副本，已大改，按块说明：
     1. 全文中文化
     2. 视觉贴合 plain 主题：无卡片外壳、灰蓝单色阶
-    3. 粒度：按周一到周日分组，跨月时按文章日期拆成两格
-    4. 布局：一列一个月，从上到下为第 4 周到第 0 周，和时间线一样上新下旧。
+    3. 粒度：一格一个自然周，周一到周日整周归入周日所在月
+    4. 布局：一列一个月，从上到下为第 5 周到第 1 周，和时间线一样上新下旧。
     5. 按字数着色（原版只有按篇数）
     6. 数据范围 = 最早一篇文章 ~ 今天，可左右翻页；默认停在最右端（最近四年）
   ------------------------------------------------------------------------------
@@ -21,7 +21,7 @@
     link_mode        "page"（默认，跳 activity_url?week=…）| "anchor"（跳本页 #w<起始日期>）
 
   用 link_mode="anchor" 时，宿主页面要自己给出锚点 id：在该周第一篇文章上写
-  id="w<起始日期>"，日期格式 2006-01-02（第 0 周用当月 1 日，其余用周一）。
+  id="w<起始日期>"，日期格式 2006-01-02（使用该周周一）。
 
   按字数着色：
     intensity        "count"（默认，按篇数）| "words"（按累计字数）
@@ -32,7 +32,7 @@
   分页：
     cols_per_page    每页显示几个月，默认 48（四年）
 
-  每月 1 日所在周为第 0 周，此后每逢周一递增，第 4 周一直延续到月底。
+  当月第几个周日就对应第几周，跨月和跨年均不拆分。
 */ -}}
 
 {{- $page := index . "page" -}}
@@ -207,9 +207,11 @@
   {{- end -}}
 {{- end -}}
 
-{{- /* 按日历月排至本月，即使本月尚未到第一个周一，也能显示第 0 周。 */ -}}
-{{- $thisMonth := $today.AddDate 0 0 (sub 1 $today.Day) -}}
-{{- $monthCount := add 1 (mul 12 (sub $today.Year $earliest.Year)) (sub $today.Month $earliest.Month) -}}
+{{- /* 按首尾两周的周日确定月份范围，月底时本周可能已经归入下月。 */ -}}
+{{- $firstSunday := (partial "hugo-activity-heatmap/month-week.html" $earliest).sunday -}}
+{{- $lastSunday := (partial "hugo-activity-heatmap/month-week.html" $today).sunday -}}
+{{- $lastMonth := $lastSunday.AddDate 0 0 (sub 1 $lastSunday.Day) -}}
+{{- $monthCount := add 1 (mul 12 (sub $lastSunday.Year $firstSunday.Year)) (sub $lastSunday.Month $firstSunday.Month) -}}
 {{- $perPage := $colsPerPage -}}
 {{- $step := div $perPage 2 -}}
 {{- /* 左侧用空月份补足一页，超出一页的部分补到半页的整数倍。 */ -}}
@@ -226,13 +228,12 @@
 {{- $totalCols := add $monthCount $blankCount -}}
 {{- $months := slice -}}
 {{- range $offset := seq (sub 1 $totalCols) 0 -}}
-  {{- $first := $thisMonth.AddDate 0 $offset 0 -}}
+  {{- $first := $lastMonth.AddDate 0 $offset 0 -}}
   {{- $week := partial "hugo-activity-heatmap/month-week.html" $first -}}
   {{- $months = $months | append (dict
     "key" ($first.Format "2006-01")
     "label" ($first.Format "1月")
-    "first" $first
-    "zeroMonday" $week.zeroMonday
+    "firstSunday" $week.sunday
   ) -}}
 {{- end -}}
 {{- $maxOffset := sub $totalCols $perPage -}}
@@ -570,12 +571,11 @@
         </div>
         <div class="hea-cells">
           {{- range $month := $months -}}
-            {{- /* 第 0 周从当月 1 日开始，后续各周从周一开始。 */ -}}
-            {{- range $weekNumber := seq 4 -1 0 -}}
-              {{- $start := $month.zeroMonday.AddDate 0 0 (mul 7 $weekNumber) -}}
-              {{- if eq $weekNumber 0 -}}{{- $start = $month.first -}}{{- end -}}
-              {{- $weekKey := $start.Format "2006-01-02" -}}
-              {{- if and (eq $start.Month $month.first.Month) (le $weekKey $todayKey) -}}
+            {{- /* 有些月份只有四个周日。当前周只要周一已到就显示。 */ -}}
+            {{- range $weekNumber := seq 5 -1 1 -}}
+              {{- $sunday := $month.firstSunday.AddDate 0 0 (mul 7 (sub $weekNumber 1)) -}}
+              {{- $weekKey := ($sunday.AddDate 0 0 -6).Format "2006-01-02" -}}
+              {{- if and (eq $sunday.Month $month.firstSunday.Month) (le $weekKey $todayKey) -}}
                 {{- $weekItems := int (default 0 (index $itemsByWeek $weekKey)) -}}
                 {{- $weekWords := int (default 0 (index $wordsByWeek $weekKey)) -}}
                 {{- $weekLabel := printf "%s第%d周" $month.label $weekNumber -}}

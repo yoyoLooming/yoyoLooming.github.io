@@ -1,10 +1,5 @@
-{{- /* 1 日所在周始终是第 0 周。按周一对齐后计数，跨月时起始日期截到 1 日。 */ -}}
-{{- $first := .AddDate 0 0 (sub 1 .Day) -}}
-{{- $offset := mod (add $first.Weekday 6) 7 -}}
-{{- $zeroMonday := $first.AddDate 0 0 (mul -1 $offset) -}}
-{{- $number := div (add (sub .Day 1) $offset) 7 -}}
-{{- /* 月末多出的几天沿用第 4 周的起始日期，统计和跳转都合并在同一格。 */ -}}
-{{- if gt $number 4 -}}{{- $number = 4 -}}{{- end -}}
-{{- $start := $zeroMonday.AddDate 0 0 (mul 7 $number) -}}
-{{- if eq $number 0 -}}{{- $start = $first -}}{{- end -}}
-{{- return (dict "key" ($start.Format "2006-01-02") "number" $number "zeroMonday" $zeroMonday) -}}
+{{- /* 周一日期用作统计和跳转的唯一键，周日决定归属年月及周次。 */ -}}
+{{- $sunday := .AddDate 0 0 (mod (sub 7 .Weekday) 7) -}}
+{{- $monday := $sunday.AddDate 0 0 -6 -}}
+{{- $number := add 1 (div (sub $sunday.Day 1) 7) -}}
+{{- return (dict "key" ($monday.Format "2006-01-02") "number" $number "sunday" $sunday) -}}

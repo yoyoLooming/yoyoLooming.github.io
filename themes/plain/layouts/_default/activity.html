@@ -1,5 +1,5 @@
 {{ define "main" }}
-{{/* 这个页面只给热力图的格子用：正常渠道一定带 ?week=YYYY-MM-DD（周一或第 0 周的月初）。
+{{/* 这个页面只给热力图的格子用：正常渠道一定带 ?week=YYYY-MM-DD（该周周一）。
      没有参数就送回时间线，所以这里不放标题、说明、筛选条——页面本身只有那一周的列表。 */}}
 
 {{- $groups := slice -}}
@@ -15,7 +15,7 @@
         {{- $groups = $groups | append (dict "key" $currentKey "label" $currentLabel "pages" $buffer) -}}
       {{- end -}}
       {{- $currentKey = $key -}}
-      {{- $currentLabel = printf "%s 第%d周" (.Date.Format "2006年1月") $week.number -}}
+      {{- $currentLabel = printf "%s 第%d周" ($week.sunday.Format "2006年1月") $week.number -}}
       {{- $buffer = slice -}}
     {{- end -}}
     {{- $buffer = $buffer | append . -}}
