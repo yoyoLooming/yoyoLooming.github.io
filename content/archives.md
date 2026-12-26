@@ -17,6 +17,8 @@ url = '/archives/'
 
 [为什么要写博客](/why-blog/)
 
+[记一次公交车上随意思想的经历](/bus-ride-musings)
+
 ## 教程
 
 正在施工中...
