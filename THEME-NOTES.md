@@ -80,7 +80,7 @@ themes/plain/layouts/shortcodes/
 | 变量 | 当前值 | 用途 |
 |---|---|---|
 | `--accent` | `#555555` | 引用块左侧竖条 |
-| `--quote-bg` | `#f2f2f2` | 引用块底色（图片墙标题条用它的 82% 透明版） |
+| `--quote-bg` | `#f2f2f2` | 引用块底色 |
 | `--radius` | `4px` | 引用块、缩略图圆角 |
 | `--link` | `#4f7196` | **全站统一链接色**（偏灰的蓝，白底对比度约 5:1） |
 
@@ -109,7 +109,22 @@ themes/plain/layouts/shortcodes/
 
 ---
 
-## 6. 单图控高：img 短代码
+## 6. 图片设置
+
+### 「图图」缩略图的裁切位置
+
+在本地图片路径末尾加 `?crop=位置`，只影响「图图」里的正方形缩略图。正文仍显示完整原图，图注写法不变。
+
+```markdown
+![说明](/images/photo.jpg)
+![说明](/images/photo.jpg?crop=left)
+![说明](/images/photo.jpg?crop=top "图注")
+```
+
+横图用 `left`、`center`、`right` 选左、中、右。竖图用 `top`、`center`、`bottom` 选上、中、下。
+省略参数或位置拼错时沿用原来的自动裁切。指定 `center` 则固定取正中间。
+
+### 用 img 短代码控制单张图片的高度
 
 ```markdown
 {{< img src="/images/x.jpg" alt="说明" >}}                    <!-- 走全局 60vh 默认值 -->
@@ -134,9 +149,6 @@ themes/plain/layouts/shortcodes/
 | `gallery.html` | 图片墙卡片随鼠标倾斜 | `pointermove` 算指针在格子内的相对位置 → `rotateX/rotateY`（最大 10°）+ `scale(1.04)`，`pointerleave` 归位 |
 | `baseof.html` 末尾 | 点右下角副标题冒爱心（藏在 `<p class="site-subtitle">` 上，全站都有） | 见下 |
 | `baseof.html` 的 `<style>` + 末尾脚本 | 脚注跳转的横线：点正文上标跳下去、点脚注末尾的 `↩` 跳回来，目标下方扫一道线 | 见下 |
-
-图片墙悬停时底部浮出文章标题，超过 8 个字截断（服务端 `strings.RuneCount` + `substr`，
-不是靠 CSS 宽度算的），底色 `rgba(242,242,242,.82)`。
 
 ### 副标题的爱心彩蛋
 
@@ -229,7 +241,7 @@ CSS 变量由 JS 逐颗随机写入，都在 `.heart` 的 `heart-arc` 关键帧�
 | 首页「阅读更多」文案 / 对齐 | `index.html` 里的 `&gt;&gt; 阅读更多` 与 `baseof.html` 的 `.more-link` |
 | 图片墙每行几格 | `baseof.html` 的 `.gallery { grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)) }` |
 | 卡片倾斜幅度 | `gallery.html` 里 JS 的 `var MAX = 10` |
-| 标题截断字数 | `gallery.html` 里 `strings.RuneCount … > 8` 与 `substr … 0 8` |
+| 图片墙缩略图裁切位置 | Markdown 图片路径末尾的 `?crop=` 参数，见第 6 节 |
 | 归档自检的文案 / 开关 | `partials/dev-archive-check.html` |
 | 草稿箱页面 / 菜单项 | `content/drafts.md` + `_default/drafts.html` + `baseof.html` 的 `nav` 里那段 `dev-menu` |
 | 404 页的那句话 | `themes/plain/layouts/404.html`（样式是 `baseof.html` 的 `.not-found`） |

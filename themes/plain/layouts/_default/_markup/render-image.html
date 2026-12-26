@@ -8,8 +8,15 @@
 */}}
 {{- $alt := .Text | plainify -}}
 {{- $caption := .Title | default $alt -}}
+{{- /* 本地图片的 ?crop=left 等参数只传给图图，正文继续请求原图。 */ -}}
+{{- $src := .Destination -}}
+{{- $crop := "" -}}
+{{- with findRESubmatch `^(/[^/?#][^?#]*)\?crop=([^&#]*)$` $src -}}
+  {{- $src = index . 0 1 -}}
+  {{- $crop = lower (index . 0 2) -}}
+{{- end -}}
 <figure class="post-figure">
-  <img src="{{ .Destination | safeURL }}" alt="{{ $alt }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
+  <img src="{{ $src | safeURL }}"{{ with $crop }} data-gallery-crop="{{ . }}"{{ end }} alt="{{ $alt }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
   {{- with $caption }}
   <figcaption>{{ . }}</figcaption>
   {{- end }}
