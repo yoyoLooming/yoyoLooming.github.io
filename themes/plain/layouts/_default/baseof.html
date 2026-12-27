@@ -503,7 +503,7 @@
       {{ end }}
     {{ end }}
     {{ range site.Menus.main }}
-      <a href="{{ .URL }}">{{ .Name }}</a>
+      <a href="{{ .URL }}"{{ if partial "is-external-link.html" .URL }} target="_blank" rel="noopener"{{ end }}>{{ .Name }}</a>
     {{ end }}
   </nav>
 </header>

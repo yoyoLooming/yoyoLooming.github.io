@@ -1,0 +1,1 @@
+<a href="{{ .Destination }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if partial "is-external-link.html" .Destination }} target="_blank" rel="noopener"{{ end }}>{{ .Text }}</a>{{- /* 保留行内链接原有的空白 */ -}}

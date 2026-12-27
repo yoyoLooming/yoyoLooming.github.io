@@ -1,0 +1,8 @@
+{{- /* 只让指向其他域名的网页链接（包括 //example.com）在新标签页打开。 */ -}}
+{{- $external := false -}}
+{{- with (try (urls.Parse .)).Value -}}
+  {{- if and .Host (in (slice "http" "https" "") .Scheme) -}}
+    {{- $external = ne (lower .Hostname) (lower (urls.Parse site.BaseURL).Hostname) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $external -}}

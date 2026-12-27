@@ -84,7 +84,9 @@ themes/plain/layouts/shortcodes/
 | `--radius` | `4px` | 引用块、缩略图圆角 |
 | `--link` | `#4f7196` | **全站统一链接色**（偏灰的蓝，白底对比度约 5:1） |
 
-链接行为统一由一条规则控制：不画下划线，`hover` / 键盘 `focus-visible` 时出现下划线。
+链接默认不画下划线，`hover` / 键盘 `focus-visible` 时出现下划线。
+正文和菜单里的外站网页链接自动在新标签页打开，站内链接和脚注仍在当前页跳转。
+域名判断统一放在 `partials/is-external-link.html`，由 `_default/_markup/render-link.html` 和 `baseof.html` 调用。
 
 ---
 
