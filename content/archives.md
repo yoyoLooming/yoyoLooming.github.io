@@ -47,8 +47,6 @@ url = '/archives/'
 
 [头像-父与子](/avaters-bunny-son/) 
 
-之后, 我还想要新建一个页面盛放我觉得很好的文章和博客. 部落卷.
-
 ## 其他
 
 [我的价值观 version 2026](/my-values/)，[关于我](/about/)

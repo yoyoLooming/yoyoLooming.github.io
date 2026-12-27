@@ -76,14 +76,10 @@ url = "/gallery/"
 name = "图图"
 weight = 4
 [[menu.main]]
-url = "/roll/"
-name = "卷卷"
-weight = 5
-[[menu.main]]
 url = "/about"
 name = "关于"
-weight = 6
+weight = 5
 [[menu.main]]
 url = "/random/"
 name = "surprise me"
-weight = 7
+weight = 6
