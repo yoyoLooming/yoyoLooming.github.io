@@ -104,11 +104,11 @@
 
 {{ range site.RegularPages.GroupByDate "2006" }}
   <h2 class="year-title">{{ partial "cn-year.html" .Key }}年</h2>
-  <div class="post-list">
+  <div class="post-list short-dates">
     {{ range .Pages }}
       {{- $weekKey := (partial "hugo-activity-heatmap/month-week.html" .Date).key -}}
       <p{{ if eq ($firstByWeek.Get $weekKey) .RelPermalink }} id="w{{ $weekKey }}"{{ end }}>
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date-display.html" .Date }}</time>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "01月02日" }}</time>
         <a class="post-link" href="{{ .RelPermalink }}">{{ .Title }}</a>
       </p>
     {{ end }}

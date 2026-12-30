@@ -107,7 +107,7 @@ themes/plain/layouts/shortcodes/
   没写 title 就用 **alt 说明**；alt 为空则不显示小字。样式 `figcaption { font-size: .9em; color: #666; text-align: center }`。
 - **引用块**：浅灰底 + 3px 深灰左竖条 + 4px 圆角。
 - **首页**：自我介绍（`.Content`）+「最近的帖子」小标题（Times 1.7em）+ 最近 5 条。
-- **列表行**：`YYYY-MM-DD 标题`，正文同字号，日期与标题之间 `0.6em`。标题链接只占文字本身宽度（`.post-list .post-link { justify-self: start }`），点日期右边的空白不会误触链接。
+- **首页和时间线列表**共用 `.post-list.short-dates`。两处固定显示月日（如 `02月03日`），字号 `0.9em`，颜色 `#888`。列表相对小标题缩进 `2em`，列间距 `1.2em`。窄屏分别收为 `1em` 和 `0.8em`。首页悬停日期可查看完整年月日。
 
 ---
 

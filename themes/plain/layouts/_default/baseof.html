@@ -17,7 +17,7 @@
       --quote-bg: #f2f2f2;      /* 引用块底色 */
       --radius: 4px;            /* 圆角 */
       --link: #4f7196;          /* 全站链接色：偏灰的蓝，白底对比度约 5:1 */
-      --date-col: 13.2em;       /* 列表里日期列的宽度（主页/时间线/草稿箱）。换日期格式后看着太宽或太窄就改这里 */
+      --date-col: 13.2em;       /* 使用完整日期的列表（如草稿箱）的日期列宽度 */
     }
 
     /* 全站链接统一：同一个颜色、不画下划线，悬停/键盘聚焦时才出现下划线 */
@@ -377,6 +377,26 @@
         font-size: .9em;
         color: #666;
       }
+    }
+
+    /* 首页和时间线只显示月日，日期与标题一起从小标题下方缩进。 */
+    .post-list.short-dates { margin-inline-start: 2em; }
+    .post-list.short-dates p {
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: 1.2em;
+      margin-bottom: .65em;
+    }
+    .short-dates time {
+      font-size: .9em;
+      color: #888;
+    }
+    .short-dates .post-link {
+      text-align: left;
+      text-wrap: balance;
+    }
+    @media (max-width: 34em) {
+      .post-list.short-dates { margin-inline-start: 1em; }
+      .post-list.short-dates p { column-gap: .8em; }
     }
 
     /* 首页列表末尾的「>> 阅读更多」：比正文小一点，靠右收尾 */
